@@ -1,0 +1,47 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+    --background: #f6f6f2;
+    --foreground: #18181b;
+    --border: #e5e5df;
+    --card: #ffffff;
+    --sidebar: #0b2b26;
+}
+
+*,
+*::before,
+*::after {
+    border-radius: 0px !important;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+*::-webkit-scrollbar {
+    display: none;
+}
+
+.animate-spin {
+    border-radius: 9999px !important;
+}
+
+html,
+body {
+    color: var(--foreground);
+    background: var(--background);
+    font-family: var(--font-jakarta), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh;
+    overflow-x: clip;
+    -webkit-tap-highlight-color: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}

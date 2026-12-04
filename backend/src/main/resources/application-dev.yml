@@ -1,0 +1,28 @@
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/college_erp}
+    username: ${DB_APP_USER:erp_app}
+    password: ${DB_APP_PASSWORD:erp_app_dev_pass}
+    hikari:
+      pool-name: erp-hikari-dev
+      maximum-pool-size: 20
+      minimum-idle: 5
+      auto-commit: false
+  flyway:
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/college_erp}
+    user: ${DB_MIGRATOR_USER:erp_migrator}
+    password: ${DB_MIGRATOR_PASSWORD:erp_migrator_dev_pass}
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6380}
+
+logging:
+  level:
+    com.collegeerp: DEBUG
+    org.flywaydb: INFO
+
+app:
+  jwt:
+    # Dev-only fallback (>= 32 bytes for HS256); prod must supply JWT_SECRET via env
+    secret: ${JWT_SECRET:dev-only-college-erp-jwt-secret-key-min-32-chars-2026}

@@ -1,0 +1,56 @@
+package com.collegeerp.academics.controller;
+
+import com.collegeerp.academics.dto.TimetableAndCalendarDtos.TimetableSlotResponse;
+import com.collegeerp.academics.dto.TimetableAndCalendarDtos.UpsertTimetableSlotRequest;
+import com.collegeerp.academics.service.TimetableService;
+import com.collegeerp.common.api.ApiResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.UUID;
+
+@RestController
+@RequestMapping("/api/v1/admin/timetable")
+@Tag(name = "Campus Admin - Timetable", description = "Hour-by-Hour Timetable Grid Builder")
+@SecurityRequirement(name = "bearerAuth")
+public class TimetableController {
+
+    private final TimetableService timetableService;
+
+    public TimetableController(TimetableService timetableService) {
+        this.timetableService = timetableService;
+    }
+
+    @GetMapping
+    @Operation(summary = "Get timetable grid for department, batch, semester, and section")
+    public ApiResponse<List<TimetableSlotResponse>> getGrid(
+            @RequestParam UUID departmentId,
+            @RequestParam UUID batchId,
+            @RequestParam UUID semesterId,
+            @RequestParam(defaultValue = "A") String section,
+            HttpServletRequest request) {
+        return ApiResponse.ok(
+                timetableService.getGrid(departmentId, batchId, semesterId, section),
+                request.getRequestURI());
+    }
+
+    @PutMapping("/slot")
+    @Operation(summary = "Create or update a timetable slot with faculty conflict detection")
+    public ApiResponse<TimetableSlotResponse> upsertSlot(
+            @Valid @RequestBody UpsertTimetableSlotRequest body,
+            HttpServletRequest request) {
+        return ApiResponse.ok(timetableService.upsertSlot(body), request.getRequestURI());
+    }
+
+    @DeleteMapping("/slot/{id}")
+    @Operation(summary = "Clear a timetable slot")
+    public ApiResponse<Void> deleteSlot(@PathVariable UUID id, HttpServletRequest request) {
+        timetableService.deleteSlot(id);
+        return ApiResponse.ok(null, request.getRequestURI());
+    }
+}

@@ -1,0 +1,45 @@
+# Environment secrets (keep .env untracked)
+.env
+.env.local
+.env.*.local
+
+# Docker / local runtime data
+infra/postgres/data/
+infra/redis/data/
+infra/minio/data/
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+*.log
+*.iml
+.idea/
+.vscode/
+
+# Java / Maven (backend)
+backend/target/
+backend/.mvn/
+
+# Node / Next.js (web)
+web/node_modules/
+web/.next/
+web/out/
+web/next-env.d.ts
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Flutter / Dart (mobile)
+mobile/.dart_tool/
+mobile/build/
+mobile/.flutter-plugins
+mobile/.flutter-plugins-dependencies
+mobile/.packages
+
+# Local test / sample import files & backups
+student.csv
+*.local.csv
+backup/
+*.dump
+*.bak

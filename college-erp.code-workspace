@@ -1,0 +1,25 @@
+{
+    "folders": [
+        {
+            "name": "Backend (Java / Spring Boot)",
+            "path": "backend"
+        },
+        {
+            "name": "Web Portal (Next.js)",
+            "path": "web"
+        },
+        {
+            "name": "Mobile App (Flutter)",
+            "path": "mobile"
+        },
+        {
+            "name": "Root (Infra / Docs)",
+            "path": "."
+        }
+    ],
+    "settings": {
+        "java.compile.nullAnalysis.mode": "disabled",
+        "java.configuration.updateBuildConfiguration": "automatic",
+        "java.import.maven.enabled": true
+    }
+}
