@@ -45,7 +45,14 @@ mobile/.flutter-plugins-dependencies
 mobile/.packages
 mobile/.fvm/
 mobile/android/.gradle/
+mobile/android/.cxx/
+mobile/android/local.properties
+mobile/android/key.properties
 mobile/ios/Pods/
+mobile/ios/Flutter/ephemeral/
+mobile/ios/Flutter/Generated.xcconfig
+*.jks
+*.keystore
 
 # Local test / sample import files & backups
 student.csv
