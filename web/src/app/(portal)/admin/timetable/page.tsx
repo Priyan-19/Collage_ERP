@@ -384,38 +384,44 @@ export default function TimetableBuilderPage() {
                                         return (
                                             <td
                                                 key={period}
-                                                onClick={() => openCellEditor(day.key, period)}
-                                                className={`p-2 border-r border-stone-200 align-top cursor-pointer transition-colors min-w-[110px] h-20 ${slot
+                                                className={`p-0 border-r border-stone-200 align-top min-w-[110px] h-20 ${slot
                                                         ? "bg-teal-50/40 hover:bg-teal-50"
                                                         : "hover:bg-stone-50"
                                                     }`}
                                             >
-                                                {slot && course ? (
-                                                    <div className="space-y-1">
-                                                        <div className="font-mono font-bold text-[11px] text-teal-900">
-                                                            {course.courseCode}
-                                                        </div>
-                                                        <div className="text-[11px] text-stone-700 line-clamp-1">
-                                                            {course.courseName}
-                                                        </div>
-                                                        {faculty && (
-                                                            <div className="flex items-center gap-1 text-[10px] text-stone-600">
-                                                                <User className="w-2.5 h-2.5 shrink-0" />
-                                                                <span className="truncate">{faculty.fullName}</span>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => openCellEditor(day.key, period)}
+                                                    aria-label={`${day.key} Period ${period} timetable slot`}
+                                                    className="w-full h-full min-h-[80px] p-2 text-left cursor-pointer transition-colors block"
+                                                >
+                                                    {slot && course ? (
+                                                        <div className="space-y-1">
+                                                            <div className="font-mono font-bold text-[11px] text-teal-900">
+                                                                {course.courseCode}
                                                             </div>
-                                                        )}
-                                                        {slot.roomCode && (
-                                                            <div className="flex items-center gap-1 text-[10px] font-mono text-stone-500">
-                                                                <MapPin className="w-2.5 h-2.5 shrink-0" />
-                                                                <span>{slot.roomCode}</span>
+                                                            <div className="text-[11px] text-stone-700 line-clamp-1">
+                                                                {course.courseName}
                                                             </div>
-                                                        )}
-                                                    </div>
-                                                ) : (
-                                                    <div className="h-full flex items-center justify-center text-stone-300 hover:text-teal-600">
-                                                        <Plus className="w-4 h-4" />
-                                                    </div>
-                                                )}
+                                                            {faculty && (
+                                                                <div className="flex items-center gap-1 text-[10px] text-stone-600">
+                                                                    <User className="w-2.5 h-2.5 shrink-0" />
+                                                                    <span className="truncate">{faculty.fullName}</span>
+                                                                </div>
+                                                            )}
+                                                            {slot.roomCode && (
+                                                                <div className="flex items-center gap-1 text-[10px] font-mono text-stone-500">
+                                                                    <MapPin className="w-2.5 h-2.5 shrink-0" />
+                                                                    <span>{slot.roomCode}</span>
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    ) : (
+                                                        <div className="h-full flex items-center justify-center text-stone-300 hover:text-teal-600">
+                                                            <Plus className="w-4 h-4" />
+                                                        </div>
+                                                    )}
+                                                </button>
                                             </td>
                                         );
                                     })}

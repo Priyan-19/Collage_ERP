@@ -151,31 +151,15 @@ public class RoleWorkspaceService {
                         rs.getString("section")),
                 collegeId, userId);
 
-        List<FacultyStudentItem> students = jdbcTemplate.query(
+        List<FacultyStudentItem> students = departmentId == null ? List.of() : jdbcTemplate.query(
                 """
-                SELECT DISTINCT st.id, st.reg_no, st.roll_no, st.full_name,
-                       c.course_code, b.name AS batch_name, sem.semester_number, st.section, st.access_status
-                FROM timetable_slots ts
-                JOIN courses c ON c.id = ts.course_id
-                JOIN batches b ON b.id = ts.batch_id
-                JOIN semesters sem ON sem.id = ts.semester_id
-                JOIN students st ON st.college_id = ts.college_id
-                    AND st.department_id = ts.department_id
-                    AND st.batch_id = ts.batch_id
-                    AND st.current_semester_id = ts.semester_id
-                    AND UPPER(st.section) = UPPER(ts.section)
-                WHERE ts.college_id = ? AND ts.faculty_user_id = ?
-                  AND (
-                      c.course_type <> 'ELECTIVE'
-                      OR EXISTS (
-                          SELECT 1 FROM student_electives se
-                          WHERE se.college_id = st.college_id
-                            AND se.student_id = st.id
-                            AND se.course_id = c.id
-                            AND se.semester_id = sem.id
-                      )
-                  )
-                ORDER BY c.course_code ASC, st.reg_no ASC
+                SELECT st.id, st.reg_no, st.roll_no, st.full_name,
+                       'MENTEE' AS course_code, b.name AS batch_name, sem.semester_number, st.section, st.access_status
+                FROM students st
+                JOIN batches b ON b.id = st.batch_id
+                JOIN semesters sem ON sem.id = st.current_semester_id
+                WHERE st.college_id = ? AND st.department_id = ? AND st.mentor_user_id = ?
+                ORDER BY st.reg_no ASC
                 """,
                 (rs, rowNum) -> new FacultyStudentItem(
                         UUID.fromString(rs.getString("id")),
@@ -187,7 +171,7 @@ public class RoleWorkspaceService {
                         rs.getInt("semester_number"),
                         rs.getString("section"),
                         rs.getString("access_status")),
-                collegeId, userId);
+                collegeId, departmentId, userId);
 
         List<WorkspaceTimetableItem> timetable = jdbcTemplate.query(
                 """

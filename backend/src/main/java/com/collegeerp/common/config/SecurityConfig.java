@@ -75,15 +75,25 @@ public class SecurityConfig {
                                                                 "/api/v1/admin/batches/**",
                                                                 "/api/v1/admin/semesters/**",
                                                                 "/api/v1/admin/courses/**",
-                                                                "/api/v1/admin/students/**")
+                                                                "/api/v1/admin/students/**",
+                                                                "/api/v1/admin/staff/**",
+                                                                "/api/v1/admin/timetable/**")
                                                 .hasAnyRole("COLLEGE_ADMIN", "COE", "HOD", "FACULTY", "ACCOUNTS")
+                                                .requestMatchers(HttpMethod.PUT, "/api/v1/admin/staff/**")
+                                                .hasAnyRole("COLLEGE_ADMIN", "HOD")
+                                                .requestMatchers(HttpMethod.PUT, "/api/v1/admin/timetable/**")
+                                                .hasAnyRole("COLLEGE_ADMIN", "HOD", "FACULTY")
+                                                .requestMatchers(HttpMethod.DELETE, "/api/v1/admin/timetable/**")
+                                                .hasAnyRole("COLLEGE_ADMIN", "HOD", "FACULTY")
                                                 .requestMatchers("/api/v1/admin/**").hasRole("COLLEGE_ADMIN")
                                                 .requestMatchers("/api/v1/coe/**").hasAnyRole("COE", "COLLEGE_ADMIN")
                                                 .requestMatchers("/api/v1/hod/**").hasAnyRole("HOD", "COLLEGE_ADMIN")
                                                 .requestMatchers("/api/v1/faculty/**")
                                                 .hasAnyRole("FACULTY", "HOD", "COLLEGE_ADMIN")
-                                                .requestMatchers("/api/v1/accounts/**")
+                                                .requestMatchers(HttpMethod.GET, "/api/v1/accounts/**")
                                                 .hasAnyRole("ACCOUNTS", "COLLEGE_ADMIN")
+                                                .requestMatchers("/api/v1/accounts/**")
+                                                .hasRole("ACCOUNTS")
                                                 .requestMatchers("/api/v1/staff/**")
                                                 .hasAnyRole("COLLEGE_ADMIN", "COE", "HOD", "FACULTY", "ACCOUNTS")
                                                 .requestMatchers("/api/v1/parent/**").hasRole("PARENT")

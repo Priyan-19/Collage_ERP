@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useMemo } from "react";
 import { apiClient } from "@/lib/api-client";
+import { useAuthStore } from "@/stores/auth-store";
 import {
     IndianRupee,
     Plus,
@@ -74,6 +75,8 @@ interface Invoice {
 }
 
 export default function AccountsFeesPage() {
+    const user = useAuthStore((s) => s.user);
+    const canManageFees = user?.role === "ACCOUNTS";
     const [activeTab, setActiveTab] = useState<"STRUCTURES" | "SCHOLARSHIPS" | "INVOICES">("STRUCTURES");
 
     const [programs, setPrograms] = useState<Program[]>([]);
@@ -294,29 +297,36 @@ export default function AccountsFeesPage() {
 
             {activeTab === "STRUCTURES" && (
                 <div className="space-y-4">
-                    <div className="flex justify-end">
-                        <button
-                            onClick={() => {
-                                const firstProg = programs[0]?.id || "";
-                                const firstBatch = batches[0]?.id || "";
-                                const firstSem = semesters.find((s) => s.batchId === firstBatch)?.id || "";
-                                setStructForm({
-                                    programId: firstProg,
-                                    batchId: firstBatch,
-                                    semesterId: firstSem,
-                                    feeHead: "TUITION",
-                                    title: "",
-                                    amount: "",
-                                    dueDate: "",
-                                });
-                                setIsStructOpen(true);
-                            }}
-                            className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-[#0b2b26] to-teal-700 hover:from-teal-900 hover:to-teal-800 text-white text-xs font-semibold rounded-xl"
-                        >
-                            <Plus className="w-4 h-4" />
-                            <span>Add Fee Head</span>
-                        </button>
-                    </div>
+                    {!canManageFees && (
+                        <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs">
+                            Read-Only View: Fee structures, concessions, and invoice generation are managed exclusively by the Accounts Department.
+                        </div>
+                    )}
+                    {canManageFees && (
+                        <div className="flex justify-end">
+                            <button
+                                onClick={() => {
+                                    const firstProg = programs[0]?.id || "";
+                                    const firstBatch = batches[0]?.id || "";
+                                    const firstSem = semesters.find((s) => s.batchId === firstBatch)?.id || "";
+                                    setStructForm({
+                                        programId: firstProg,
+                                        batchId: firstBatch,
+                                        semesterId: firstSem,
+                                        feeHead: "TUITION",
+                                        title: "",
+                                        amount: "",
+                                        dueDate: "",
+                                    });
+                                    setIsStructOpen(true);
+                                }}
+                                className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-[#0b2b26] to-teal-700 hover:from-teal-900 hover:to-teal-800 text-white text-xs font-semibold rounded-xl"
+                            >
+                                <Plus className="w-4 h-4" />
+                                <span>Add Fee Head</span>
+                            </button>
+                        </div>
+                    )}
 
                     <div className="border border-stone-200 bg-white rounded-xl overflow-x-auto">
                         <table className="w-full text-left border-collapse text-xs">
@@ -349,12 +359,14 @@ export default function AccountsFeesPage() {
                                         </td>
                                         <td className="py-3 px-4 font-mono">{s.dueDate}</td>
                                         <td className="py-3 px-4 text-right">
-                                            <button
-                                                onClick={() => handleDeleteStructure(s.id)}
-                                                className="p-1 text-stone-400 hover:text-rose-700"
-                                            >
-                                                <Trash2 className="w-3.5 h-3.5" />
-                                            </button>
+                                            {canManageFees && (
+                                                <button
+                                                    onClick={() => handleDeleteStructure(s.id)}
+                                                    className="p-1 text-stone-400 hover:text-rose-700"
+                                                >
+                                                    <Trash2 className="w-3.5 h-3.5" />
+                                                </button>
+                                            )}
                                         </td>
                                     </tr>
                                 ))}
@@ -373,25 +385,27 @@ export default function AccountsFeesPage() {
 
             {activeTab === "SCHOLARSHIPS" && (
                 <div className="space-y-4">
-                    <div className="flex justify-end">
-                        <button
-                            onClick={() => {
-                                setScholForm({
-                                    studentId: students[0]?.id || "",
-                                    semesterId: semesters[0]?.id || "",
-                                    scholarshipType: "FIRST_GRADUATE",
-                                    title: "",
-                                    discountType: "FIXED",
-                                    discountValue: "",
-                                });
-                                setIsScholOpen(true);
-                            }}
-                            className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-[#0b2b26] to-teal-700 hover:from-teal-900 hover:to-teal-800 text-white text-xs font-semibold rounded-xl"
-                        >
-                            <Plus className="w-4 h-4" />
-                            <span>Apply Scholarship</span>
-                        </button>
-                    </div>
+                    {canManageFees && (
+                        <div className="flex justify-end">
+                            <button
+                                onClick={() => {
+                                    setScholForm({
+                                        studentId: students[0]?.id || "",
+                                        semesterId: semesters[0]?.id || "",
+                                        scholarshipType: "FIRST_GRADUATE",
+                                        title: "",
+                                        discountType: "FIXED",
+                                        discountValue: "",
+                                    });
+                                    setIsScholOpen(true);
+                                }}
+                                className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-[#0b2b26] to-teal-700 hover:from-teal-900 hover:to-teal-800 text-white text-xs font-semibold rounded-xl"
+                            >
+                                <Plus className="w-4 h-4" />
+                                <span>Apply Scholarship</span>
+                            </button>
+                        </div>
+                    )}
 
                     <div className="border border-stone-200 bg-white rounded-xl overflow-x-auto">
                         <table className="w-full text-left border-collapse text-xs">
@@ -425,12 +439,14 @@ export default function AccountsFeesPage() {
                                                 })}`}
                                         </td>
                                         <td className="py-3 px-4 text-right">
-                                            <button
-                                                onClick={() => handleDeleteScholarship(sc.id)}
-                                                className="p-1 text-stone-400 hover:text-rose-700"
-                                            >
-                                                <Trash2 className="w-3.5 h-3.5" />
-                                            </button>
+                                            {canManageFees && (
+                                                <button
+                                                    onClick={() => handleDeleteScholarship(sc.id)}
+                                                    className="p-1 text-stone-400 hover:text-rose-700"
+                                                >
+                                                    <Trash2 className="w-3.5 h-3.5" />
+                                                </button>
+                                            )}
                                         </td>
                                     </tr>
                                 ))}
@@ -505,15 +521,17 @@ export default function AccountsFeesPage() {
                                     ))}
                             </select>
                         </div>
-                        <button
-                            type="button"
-                            onClick={handleGenerateBatch}
-                            disabled={submitting}
-                            className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl disabled:opacity-50"
-                        >
-                            <Zap className="w-4 h-4" />
-                            <span>{submitting ? "Generating..." : "Generate Batch Invoices"}</span>
-                        </button>
+                        {canManageFees && (
+                            <button
+                                type="button"
+                                onClick={handleGenerateBatch}
+                                disabled={submitting}
+                                className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl disabled:opacity-50"
+                            >
+                                <Zap className="w-4 h-4" />
+                                <span>{submitting ? "Generating..." : "Generate Batch Invoices"}</span>
+                            </button>
+                        )}
                     </div>
 
                     <div className="border border-stone-200 bg-white rounded-xl overflow-x-auto">

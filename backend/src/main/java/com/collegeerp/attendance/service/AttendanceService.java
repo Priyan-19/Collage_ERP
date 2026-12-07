@@ -9,6 +9,7 @@ import com.collegeerp.attendance.dto.AttendanceDtos.*;
 import com.collegeerp.attendance.repository.AttendanceSessionRepository;
 import com.collegeerp.common.exception.ResourceNotFoundException;
 import com.collegeerp.common.tenant.TenantContext;
+import com.collegeerp.notifications.service.NotificationDispatchService;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,6 +28,7 @@ public class AttendanceService {
     private final SemesterRepository semesterRepository;
     private final CourseRepository courseRepository;
     private final JdbcTemplate jdbcTemplate;
+    private final NotificationDispatchService notificationService;
 
     public AttendanceService(
             AttendanceSessionRepository sessionRepository,
@@ -34,13 +36,15 @@ public class AttendanceService {
             BatchRepository batchRepository,
             SemesterRepository semesterRepository,
             CourseRepository courseRepository,
-            JdbcTemplate jdbcTemplate) {
+            JdbcTemplate jdbcTemplate,
+            NotificationDispatchService notificationService) {
         this.sessionRepository = sessionRepository;
         this.departmentRepository = departmentRepository;
         this.batchRepository = batchRepository;
         this.semesterRepository = semesterRepository;
         this.courseRepository = courseRepository;
         this.jdbcTemplate = jdbcTemplate;
+        this.notificationService = notificationService;
     }
 
     @Transactional(readOnly = true)
@@ -166,6 +170,18 @@ public class AttendanceService {
                         DO UPDATE SET status = EXCLUDED.status, remarks = EXCLUDED.remarks, marked_at = NOW()
                         """,
                 batchArgs);
+
+        for (StudentAttendanceMark rec : request.records()) {
+            if ("ABSENT".equalsIgnoreCase(rec.status().trim())) {
+                notificationService.notifyStudentParentsAsync(
+                        collegeId,
+                        rec.studentId(),
+                        "ATTENDANCE_ABSENT",
+                        "Period Absence Alert",
+                        "Your ward was marked ABSENT for Period " + request.periodNumber()
+                                + " on " + request.sessionDate() + ".");
+            }
+        }
 
         long durationMs = (System.nanoTime() - startNs) / 1_000_000;
         return new MarkAttendanceResponse(

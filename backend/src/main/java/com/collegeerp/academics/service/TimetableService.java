@@ -8,11 +8,15 @@ import com.collegeerp.academics.repository.CourseRepository;
 import com.collegeerp.academics.repository.DepartmentRepository;
 import com.collegeerp.academics.repository.SemesterRepository;
 import com.collegeerp.academics.repository.TimetableSlotRepository;
+import com.collegeerp.auth.domain.UserEntity;
+import com.collegeerp.auth.domain.UserRole;
 import com.collegeerp.auth.repository.UserRepository;
 import com.collegeerp.common.exception.BusinessRuleException;
 import com.collegeerp.common.exception.ResourceNotFoundException;
+import com.collegeerp.common.security.UserPrincipal;
 import com.collegeerp.common.tenant.TenantContext;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -49,8 +53,10 @@ public class TimetableService {
             UUID departmentId,
             UUID batchId,
             UUID semesterId,
-            String section) {
+            String section,
+            UserPrincipal principal) {
         UUID collegeId = TenantContext.requireCollegeId();
+        enforceDepartmentAccess(collegeId, departmentId, principal);
         String sec = (section == null || section.isBlank()) ? "A" : section.trim().toUpperCase();
         return timetableSlotRepository
                 .findAllByCollegeIdAndDepartmentIdAndBatchIdAndSemesterIdAndSectionOrderByPeriodNumberAsc(
@@ -61,8 +67,9 @@ public class TimetableService {
     }
 
     @Transactional
-    public TimetableSlotResponse upsertSlot(UpsertTimetableSlotRequest request) {
+    public TimetableSlotResponse upsertSlot(UpsertTimetableSlotRequest request, UserPrincipal principal) {
         UUID collegeId = TenantContext.requireCollegeId();
+        enforceDepartmentAccess(collegeId, request.departmentId(), principal);
         String sec = request.section().trim().toUpperCase();
         String day = request.dayOfWeek().trim().toUpperCase();
 
@@ -122,11 +129,35 @@ public class TimetableService {
     }
 
     @Transactional
-    public void deleteSlot(UUID id) {
+    public void deleteSlot(UUID id, UserPrincipal principal) {
         UUID collegeId = TenantContext.requireCollegeId();
         TimetableSlotEntity slot = timetableSlotRepository.findByIdAndCollegeId(id, collegeId)
                 .orElseThrow(() -> new ResourceNotFoundException("Timetable slot not found."));
+        enforceDepartmentAccess(collegeId, slot.getDepartmentId(), principal);
         timetableSlotRepository.delete(slot);
+    }
+
+    private void enforceDepartmentAccess(UUID collegeId, UUID departmentId, UserPrincipal principal) {
+        if (principal == null || principal.role() == UserRole.COLLEGE_ADMIN) {
+            return;
+        }
+        if (principal.role() == UserRole.HOD || principal.role() == UserRole.FACULTY) {
+            UserEntity user = userRepository.findByIdAndCollegeId(principal.userId(), collegeId)
+                    .orElseThrow(() -> new AccessDeniedException("User account not found."));
+            UUID userDeptId = user.getDepartmentId();
+            if (userDeptId == null && principal.role() == UserRole.HOD) {
+                userDeptId = departmentRepository.findAllByCollegeIdAndHodUserId(collegeId, principal.userId())
+                        .stream()
+                        .findFirst()
+                        .map(d -> d.getId())
+                        .orElse(null);
+            }
+            if (userDeptId == null || !userDeptId.equals(departmentId)) {
+                throw new AccessDeniedException("You can only view or edit timetables within your own department.");
+            }
+        } else {
+            throw new AccessDeniedException("Role not authorized for timetable management.");
+        }
     }
 
     private TimetableSlotResponse toResponse(TimetableSlotEntity s) {

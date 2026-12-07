@@ -49,6 +49,7 @@ class FeeEngineIntegrationTest extends AbstractIntegrationTest {
     private PasswordEncoder passwordEncoder;
 
     private String adminToken;
+    private String accountsToken;
     private UUID programId;
     private UUID batchId;
     private UUID semesterId;
@@ -69,9 +70,11 @@ class FeeEngineIntegrationTest extends AbstractIntegrationTest {
             try (PreparedStatement ps = conn.prepareStatement(
                     """
                             INSERT INTO users (id, college_id, role, email, phone, full_name, password_hash, is_active) VALUES
-                              ('aaaaaaaa-0000-0000-0000-000000000001', 'aaaaaaaa-1111-1111-1111-111111111111', 'COLLEGE_ADMIN', 'admin.a@example.com', '9000000001', 'Admin Col A', ?, true);
+                              ('aaaaaaaa-0000-0000-0000-000000000001', 'aaaaaaaa-1111-1111-1111-111111111111', 'COLLEGE_ADMIN', 'admin.a@example.com', '9000000001', 'Admin Col A', ?, true),
+                              ('aaaaaaaa-0000-0000-0000-000000000002', 'aaaaaaaa-1111-1111-1111-111111111111', 'ACCOUNTS', 'accounts.a@example.com', '9000000002', 'Accounts Col A', ?, true);
                             """)) {
                 ps.setString(1, hash);
+                ps.setString(2, hash);
                 ps.executeUpdate();
             }
         }
@@ -83,6 +86,15 @@ class FeeEngineIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(status().isOk())
                 .andReturn();
         adminToken = objectMapper.readTree(loginRes.getResponse().getContentAsString())
+                .path("data").path("accessToken").asText();
+
+        MvcResult accountsLoginRes = mockMvc.perform(post("/api/v1/auth/login")
+                .header("X-College-ID", COLLEGE_A.toString())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"accounts.a@example.com\",\"password\":\"AdminPassword@123\"}"))
+                .andExpect(status().isOk())
+                .andReturn();
+        accountsToken = objectMapper.readTree(accountsLoginRes.getResponse().getContentAsString())
                 .path("data").path("accessToken").asText();
 
         programId = UUID.fromString(objectMapper.readTree(
@@ -158,9 +170,19 @@ class FeeEngineIntegrationTest extends AbstractIntegrationTest {
     void shouldGenerateBatchInvoicesWithExactDecimalPrecisionAndScholarships() throws Exception {
         LocalDate dueDate = LocalDate.of(2024, 9, 30);
 
-        // 50000.00 + 22500.50 + 1250.25 = 73750.75
+        // College Admin MUST NOT be allowed to create/update fee structures (403 Forbidden)
         mockMvc.perform(post("/api/v1/accounts/fees/structures")
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken)
+                .header("X-College-ID", COLLEGE_A.toString())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(new CreateFeeStructureRequest(
+                        programId, batchId, semesterId, "TUITION", "Semester Tuition",
+                        new BigDecimal("50000.00"), dueDate))))
+                .andExpect(status().isForbidden());
+
+        // 50000.00 + 22500.50 + 1250.25 = 73750.75 (performed by ACCOUNTS)
+        mockMvc.perform(post("/api/v1/accounts/fees/structures")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + accountsToken)
                 .header("X-College-ID", COLLEGE_A.toString())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(new CreateFeeStructureRequest(
@@ -169,7 +191,7 @@ class FeeEngineIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(status().isCreated());
 
         mockMvc.perform(post("/api/v1/accounts/fees/structures")
-                .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + accountsToken)
                 .header("X-College-ID", COLLEGE_A.toString())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(new CreateFeeStructureRequest(
@@ -178,7 +200,7 @@ class FeeEngineIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(status().isCreated());
 
         mockMvc.perform(post("/api/v1/accounts/fees/structures")
-                .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + accountsToken)
                 .header("X-College-ID", COLLEGE_A.toString())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(new CreateFeeStructureRequest(
@@ -189,7 +211,7 @@ class FeeEngineIntegrationTest extends AbstractIntegrationTest {
         // Student 1 gets First Graduate (25000.00 FIXED) + Merit (10.00% of 73750.75 =
         // 7375.08)
         mockMvc.perform(post("/api/v1/accounts/fees/scholarships")
-                .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + accountsToken)
                 .header("X-College-ID", COLLEGE_A.toString())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(new CreateScholarshipRequest(
@@ -198,7 +220,7 @@ class FeeEngineIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(status().isCreated());
 
         mockMvc.perform(post("/api/v1/accounts/fees/scholarships")
-                .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + accountsToken)
                 .header("X-College-ID", COLLEGE_A.toString())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(new CreateScholarshipRequest(
@@ -208,7 +230,7 @@ class FeeEngineIntegrationTest extends AbstractIntegrationTest {
 
         // Batch generate: 41375.67 + 73750.75 = 115126.42
         mockMvc.perform(post("/api/v1/accounts/fees/invoices/generate")
-                .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + accountsToken)
                 .header("X-College-ID", COLLEGE_A.toString())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(new GenerateInvoicesRequest(
@@ -218,6 +240,7 @@ class FeeEngineIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.data.createdCount").value(2))
                 .andExpect(jsonPath("$.data.totalNetBilled").value(115126.42));
 
+        // College Admin CAN view generated invoices (read-only)
         mockMvc.perform(get("/api/v1/accounts/fees/invoices")
                 .param("semesterId", semesterId.toString())
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken)

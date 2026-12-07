@@ -1,6 +1,7 @@
 package com.collegeerp.students.controller;
 
 import com.collegeerp.common.api.ApiResponse;
+import com.collegeerp.common.security.UserPrincipal;
 import com.collegeerp.students.dto.StudentDtos.BulkImportReport;
 import com.collegeerp.students.dto.StudentDtos.CreateStudentRequest;
 import com.collegeerp.students.dto.StudentDtos.StudentResponse;
@@ -15,6 +16,8 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -38,20 +41,23 @@ public class StudentController {
     }
 
     @GetMapping
-    @Operation(summary = "List and filter students in the current college")
+    @PreAuthorize("hasAnyRole('COLLEGE_ADMIN', 'COE', 'ACCOUNTS', 'HOD', 'FACULTY')")
+    @Operation(summary = "List and filter students (role- and department-scoped)")
     public ApiResponse<List<StudentResponse>> listStudents(
             @RequestParam(required = false) UUID departmentId,
             @RequestParam(required = false) UUID batchId,
             @RequestParam(required = false) UUID semesterId,
             @RequestParam(required = false) String accessStatus,
             @RequestParam(required = false) String search,
+            @AuthenticationPrincipal UserPrincipal principal,
             HttpServletRequest request) {
         return ApiResponse.ok(
-                studentService.listStudents(departmentId, batchId, semesterId, accessStatus, search),
+                studentService.listStudents(departmentId, batchId, semesterId, accessStatus, search, principal),
                 request.getRequestURI());
     }
 
     @PostMapping
+    @PreAuthorize("hasRole('COLLEGE_ADMIN')")
     @Operation(summary = "Register a single student and link parent")
     public ResponseEntity<ApiResponse<StudentResponse>> createStudent(
             @Valid @RequestBody CreateStudentRequest body,
@@ -61,6 +67,7 @@ public class StudentController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('COLLEGE_ADMIN')")
     @Operation(summary = "Update student details or access status")
     public ApiResponse<StudentResponse> updateStudent(
             @PathVariable UUID id,
@@ -70,6 +77,7 @@ public class StudentController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('COLLEGE_ADMIN')")
     @Operation(summary = "Delete a student record")
     public ApiResponse<Void> deleteStudent(
             @PathVariable UUID id,
@@ -79,6 +87,7 @@ public class StudentController {
     }
 
     @PostMapping(value = "/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasRole('COLLEGE_ADMIN')")
     @Operation(summary = "Bulk import students and parent contacts from CSV or Excel (.xlsx/.xls)")
     public ApiResponse<BulkImportReport> importStudents(
             @RequestParam("file") MultipartFile file,

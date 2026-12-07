@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useMemo, useRef } from "react";
 import { apiClient } from "@/lib/api-client";
+import { useAuthStore } from "@/stores/auth-store";
 import {
     GraduationCap,
     Plus,
@@ -34,6 +35,12 @@ interface Semester {
     semesterNumber: number;
 }
 
+interface FacultyOption {
+    id: string;
+    fullName: string;
+    departmentId: string | null;
+}
+
 interface Student {
     id: string;
     regNo: string;
@@ -43,6 +50,7 @@ interface Student {
     batchId: string;
     currentSemesterId: string;
     section: string;
+    mentorUserId: string | null;
     accessStatus: "ACTIVE" | "RESTRICTED";
     restrictionReason: string | null;
     parentPhone: string | null;
@@ -63,10 +71,13 @@ interface BulkImportReport {
 }
 
 export default function StudentsRegistryPage() {
+    const user = useAuthStore((s) => s.user);
+    const isCollegeAdmin = user?.role === "COLLEGE_ADMIN";
     const [students, setStudents] = useState<Student[]>([]);
     const [departments, setDepartments] = useState<Department[]>([]);
     const [batches, setBatches] = useState<Batch[]>([]);
     const [semesters, setSemesters] = useState<Semester[]>([]);
+    const [facultyList, setFacultyList] = useState<FacultyOption[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -93,6 +104,7 @@ export default function StudentsRegistryPage() {
         batchId: "",
         currentSemesterId: "",
         section: "A",
+        mentorUserId: "",
         parentPhone: "",
         parentName: "",
         parentEmail: "",
@@ -114,16 +126,20 @@ export default function StudentsRegistryPage() {
         try {
             setLoading(true);
             setError(null);
-            const [studRes, deptRes, batchRes, semRes] = await Promise.all([
+            const [studRes, deptRes, batchRes, semRes, staffRes] = await Promise.allSettled([
                 apiClient.get<Student[]>("/api/v1/admin/students"),
                 apiClient.get<Department[]>("/api/v1/admin/departments"),
                 apiClient.get<Batch[]>("/api/v1/admin/batches"),
                 apiClient.get<Semester[]>("/api/v1/admin/semesters"),
+                isCollegeAdmin
+                    ? apiClient.get<FacultyOption[]>("/api/v1/admin/staff?role=FACULTY")
+                    : Promise.resolve({ data: [] as FacultyOption[] }),
             ]);
-            setStudents(studRes.data || []);
-            setDepartments(deptRes.data || []);
-            setBatches(batchRes.data || []);
-            setSemesters(semRes.data || []);
+            if (studRes.status === "fulfilled") setStudents(studRes.value.data || []);
+            if (deptRes.status === "fulfilled") setDepartments(deptRes.value.data || []);
+            if (batchRes.status === "fulfilled") setBatches(batchRes.value.data || []);
+            if (semRes.status === "fulfilled") setSemesters(semRes.value.data || []);
+            if (staffRes.status === "fulfilled") setFacultyList(staffRes.value.data || []);
         } catch (err: any) {
             setError(err.message || "Failed to load student registry");
         } finally {
@@ -171,6 +187,7 @@ export default function StudentsRegistryPage() {
             batchId: firstBatchId,
             currentSemesterId: firstSemId,
             section: "A",
+            mentorUserId: "",
             parentPhone: "",
             parentName: "",
             parentEmail: "",
@@ -192,6 +209,7 @@ export default function StudentsRegistryPage() {
             batchId: s.batchId,
             currentSemesterId: s.currentSemesterId,
             section: s.section,
+            mentorUserId: s.mentorUserId || "",
             parentPhone: s.parentPhone || "",
             parentName: "",
             parentEmail: "",
@@ -216,6 +234,7 @@ export default function StudentsRegistryPage() {
                 batchId: formData.batchId,
                 currentSemesterId: formData.currentSemesterId,
                 section: formData.section.trim() || "A",
+                mentorUserId: formData.mentorUserId || null,
                 parentPhone: formData.parentPhone.trim() || null,
                 parentName: formData.parentName.trim() || null,
                 parentEmail: formData.parentEmail.trim() || null,
@@ -246,6 +265,7 @@ export default function StudentsRegistryPage() {
                 batchId: formData.batchId,
                 currentSemesterId: formData.currentSemesterId,
                 section: formData.section.trim() || "A",
+                mentorUserId: formData.mentorUserId || null,
                 accessStatus: formData.accessStatus,
                 restrictionReason:
                     formData.accessStatus === "RESTRICTED" ? formData.restrictionReason.trim() : null,
@@ -317,27 +337,29 @@ export default function StudentsRegistryPage() {
                         Manage enrolled students, parent mobile linkages, and bulk Excel/CSV onboarding.
                     </p>
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
-                    <button
-                        onClick={() => {
-                            setSelectedFile(null);
-                            setImportReport(null);
-                            setImportError(null);
-                            setIsImportOpen(true);
-                        }}
-                        className="inline-flex items-center gap-2 px-3.5 py-2 bg-white border border-stone-300 hover:bg-stone-50 text-stone-800 text-xs font-semibold rounded-xl shadow-2xs transition-colors"
-                    >
-                        <Upload className="w-4 h-4 text-teal-600" />
-                        <span>Bulk Import (Excel/CSV)</span>
-                    </button>
-                    <button
-                        onClick={openCreateModal}
-                        className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-[#0b2b26] to-teal-700 hover:from-teal-900 hover:to-teal-800 text-white text-xs font-semibold rounded-xl shadow-xs transition-colors"
-                    >
-                        <Plus className="w-4 h-4" />
-                        <span>Add Student</span>
-                    </button>
-                </div>
+                {isCollegeAdmin && (
+                    <div className="flex items-center gap-2 shrink-0">
+                        <button
+                            onClick={() => {
+                                setSelectedFile(null);
+                                setImportReport(null);
+                                setImportError(null);
+                                setIsImportOpen(true);
+                            }}
+                            className="inline-flex items-center gap-2 px-3.5 py-2 bg-white border border-stone-300 hover:bg-stone-50 text-stone-800 text-xs font-semibold rounded-xl shadow-2xs transition-colors"
+                        >
+                            <Upload className="w-4 h-4 text-teal-600" />
+                            <span>Bulk Import (Excel/CSV)</span>
+                        </button>
+                        <button
+                            onClick={openCreateModal}
+                            className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-[#0b2b26] to-teal-700 hover:from-teal-900 hover:to-teal-800 text-white text-xs font-semibold rounded-xl shadow-xs transition-colors"
+                        >
+                            <Plus className="w-4 h-4" />
+                            <span>Add Student</span>
+                        </button>
+                    </div>
+                )}
             </div>
 
             {successMessage && (
@@ -476,23 +498,27 @@ export default function StudentsRegistryPage() {
                                             </span>
                                         </td>
                                         <td className="py-3 px-4 text-right space-x-1">
-                                            <button
-                                                onClick={() => openEditModal(s)}
-                                                className="p-1 hover:bg-stone-100 text-stone-600 hover:text-teal-700 rounded-xl"
-                                                title="Edit student"
-                                            >
-                                                <Edit2 className="w-3.5 h-3.5" />
-                                            </button>
-                                            <button
-                                                onClick={() => {
-                                                    setActiveStudent(s);
-                                                    setIsDeleteOpen(true);
-                                                }}
-                                                className="p-1 hover:bg-rose-50 text-stone-400 hover:text-rose-700 rounded-xl"
-                                                title="Delete student"
-                                            >
-                                                <Trash2 className="w-3.5 h-3.5" />
-                                            </button>
+                                            {isCollegeAdmin && (
+                                                <>
+                                                    <button
+                                                        onClick={() => openEditModal(s)}
+                                                        className="p-1 hover:bg-stone-100 text-stone-600 hover:text-teal-700 rounded-xl"
+                                                        title="Edit student"
+                                                    >
+                                                        <Edit2 className="w-3.5 h-3.5" />
+                                                    </button>
+                                                    <button
+                                                        onClick={() => {
+                                                            setActiveStudent(s);
+                                                            setIsDeleteOpen(true);
+                                                        }}
+                                                        className="p-1 hover:bg-rose-50 text-stone-400 hover:text-rose-700 rounded-xl"
+                                                        title="Delete student"
+                                                    >
+                                                        <Trash2 className="w-3.5 h-3.5" />
+                                                    </button>
+                                                </>
+                                            )}
                                         </td>
                                     </tr>
                                 );
@@ -771,6 +797,26 @@ export default function StudentsRegistryPage() {
                                         className="w-full px-3 py-1.5 border border-stone-300 rounded-xl"
                                     />
                                 </div>
+                            </div>
+
+                            <div>
+                                <label className="block font-semibold text-stone-700 mb-1">
+                                    Assigned Mentor (Faculty Group)
+                                </label>
+                                <select
+                                    value={formData.mentorUserId}
+                                    onChange={(e) => setFormData({ ...formData, mentorUserId: e.target.value })}
+                                    className="w-full px-3 py-1.5 border border-stone-300 rounded-xl bg-white"
+                                >
+                                    <option value="">-- Unassigned --</option>
+                                    {facultyList
+                                        .filter((f) => !formData.departmentId || !f.departmentId || f.departmentId === formData.departmentId)
+                                        .map((f) => (
+                                            <option key={f.id} value={f.id}>
+                                                {f.fullName}
+                                            </option>
+                                        ))}
+                                </select>
                             </div>
 
                             {isCreateOpen && (

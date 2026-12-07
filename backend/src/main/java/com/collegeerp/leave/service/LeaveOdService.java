@@ -3,6 +3,7 @@ package com.collegeerp.leave.service;
 import com.collegeerp.common.exception.BusinessRuleException;
 import com.collegeerp.common.exception.ResourceNotFoundException;
 import com.collegeerp.common.tenant.TenantContext;
+import com.collegeerp.notifications.service.NotificationDispatchService;
 import com.collegeerp.leave.domain.LeaveOdRequestEntity;
 import com.collegeerp.leave.dto.LeaveOdDtos.CreateLeaveOdRequest;
 import com.collegeerp.leave.dto.LeaveOdDtos.LeaveOdResponse;
@@ -23,14 +24,17 @@ public class LeaveOdService {
     private final LeaveOdRequestRepository leaveOdRepository;
     private final StudentRepository studentRepository;
     private final JdbcTemplate jdbcTemplate;
+    private final NotificationDispatchService notificationService;
 
     public LeaveOdService(
             LeaveOdRequestRepository leaveOdRepository,
             StudentRepository studentRepository,
-            JdbcTemplate jdbcTemplate) {
+            JdbcTemplate jdbcTemplate,
+            NotificationDispatchService notificationService) {
         this.leaveOdRepository = leaveOdRepository;
         this.studentRepository = studentRepository;
         this.jdbcTemplate = jdbcTemplate;
+        this.notificationService = notificationService;
     }
 
     @Transactional(readOnly = true)
@@ -108,6 +112,14 @@ public class LeaveOdService {
         entity.applyMentorDecision(approved, reviewerId, request.remarks());
         LeaveOdRequestEntity saved = leaveOdRepository.save(entity);
 
+        notificationService.notifyStudentParentsAsync(
+                collegeId,
+                saved.getStudentId(),
+                "LEAVE_OD_STATUS",
+                "Leave/OD Update: " + saved.getApprovalStage(),
+                "Mentor " + (approved ? "approved (forwarded to HOD)" : "rejected")
+                        + " the " + saved.getRequestType() + " request.");
+
         StudentMeta meta = loadStudentMetaMap(collegeId).get(saved.getStudentId());
         return toResponse(saved, meta, 0);
     }
@@ -133,6 +145,14 @@ public class LeaveOdService {
         if (approved) {
             syncedCount = syncApprovedLeaveToAttendance(saved);
         }
+
+        notificationService.notifyStudentParentsAsync(
+                collegeId,
+                saved.getStudentId(),
+                "LEAVE_OD_STATUS",
+                "Leave/OD " + (approved ? "Approved" : "Rejected"),
+                "HOD has " + (approved ? "approved" : "rejected")
+                        + " the " + saved.getRequestType() + " request.");
 
         StudentMeta meta = loadStudentMetaMap(collegeId).get(saved.getStudentId());
         return toResponse(saved, meta, syncedCount);

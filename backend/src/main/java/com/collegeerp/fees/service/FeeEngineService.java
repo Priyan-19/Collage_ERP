@@ -3,8 +3,10 @@ package com.collegeerp.fees.service;
 import com.collegeerp.academics.repository.BatchRepository;
 import com.collegeerp.academics.repository.ProgramRepository;
 import com.collegeerp.academics.repository.SemesterRepository;
+import com.collegeerp.auth.domain.UserRole;
 import com.collegeerp.common.exception.BusinessRuleException;
 import com.collegeerp.common.exception.ResourceNotFoundException;
+import com.collegeerp.common.security.UserPrincipal;
 import com.collegeerp.common.tenant.TenantContext;
 import com.collegeerp.fees.domain.FeeStructureEntity;
 import com.collegeerp.fees.domain.ScholarshipEntity;
@@ -18,6 +20,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -73,7 +76,8 @@ public class FeeEngineService {
     }
 
     @Transactional
-    public FeeStructureResponse createStructure(CreateFeeStructureRequest request) {
+    public FeeStructureResponse createStructure(CreateFeeStructureRequest request, UserPrincipal principal) {
+        requireAccountsRole(principal);
         UUID collegeId = TenantContext.requireCollegeId();
         programRepository.findByIdAndCollegeId(request.programId(), collegeId)
                 .orElseThrow(() -> new ResourceNotFoundException("Program not found."));
@@ -95,7 +99,8 @@ public class FeeEngineService {
     }
 
     @Transactional
-    public void deleteStructure(UUID id) {
+    public void deleteStructure(UUID id, UserPrincipal principal) {
+        requireAccountsRole(principal);
         UUID collegeId = TenantContext.requireCollegeId();
         FeeStructureEntity entity = structureRepository.findByIdAndCollegeId(id, collegeId)
                 .orElseThrow(() -> new ResourceNotFoundException("Fee structure not found."));
@@ -126,7 +131,8 @@ public class FeeEngineService {
     }
 
     @Transactional
-    public ScholarshipResponse createScholarship(CreateScholarshipRequest request) {
+    public ScholarshipResponse createScholarship(CreateScholarshipRequest request, UserPrincipal principal) {
+        requireAccountsRole(principal);
         UUID collegeId = TenantContext.requireCollegeId();
         var student = studentRepository.findByIdAndCollegeId(request.studentId(), collegeId)
                 .orElseThrow(() -> new ResourceNotFoundException("Student not found."));
@@ -165,7 +171,8 @@ public class FeeEngineService {
     }
 
     @Transactional
-    public void deleteScholarship(UUID id) {
+    public void deleteScholarship(UUID id, UserPrincipal principal) {
+        requireAccountsRole(principal);
         UUID collegeId = TenantContext.requireCollegeId();
         ScholarshipEntity entity = scholarshipRepository.findByIdAndCollegeId(id, collegeId)
                 .orElseThrow(() -> new ResourceNotFoundException("Scholarship not found."));
@@ -201,7 +208,8 @@ public class FeeEngineService {
     }
 
     @Transactional
-    public BatchInvoiceGenerationResponse generateBatchInvoices(GenerateInvoicesRequest request) {
+    public BatchInvoiceGenerationResponse generateBatchInvoices(GenerateInvoicesRequest request, UserPrincipal principal) {
+        requireAccountsRole(principal);
         UUID collegeId = TenantContext.requireCollegeId();
 
         List<FeeStructureEntity> structures = structureRepository
@@ -333,6 +341,12 @@ public class FeeEngineService {
                 },
                 collegeId);
         return map;
+    }
+
+    private void requireAccountsRole(UserPrincipal principal) {
+        if (principal == null || principal.role() != UserRole.ACCOUNTS) {
+            throw new AccessDeniedException("Only Accounts Department staff can perform fee updates or collection operations.");
+        }
     }
 
     private FeeStructureResponse toStructureResponse(FeeStructureEntity s) {

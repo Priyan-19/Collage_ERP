@@ -8,6 +8,7 @@ import com.collegeerp.auth.domain.UserRole;
 import com.collegeerp.auth.repository.UserRepository;
 import com.collegeerp.common.exception.BusinessRuleException;
 import com.collegeerp.common.exception.ResourceNotFoundException;
+import com.collegeerp.common.security.UserPrincipal;
 import com.collegeerp.common.tenant.TenantContext;
 import com.collegeerp.students.domain.StudentEntity;
 import com.collegeerp.students.dto.StudentDtos.CreateStudentRequest;
@@ -16,6 +17,7 @@ import com.collegeerp.students.dto.StudentDtos.UpdateStudentRequest;
 import com.collegeerp.students.repository.StudentRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -55,8 +57,26 @@ public class StudentService {
                         UUID batchId,
                         UUID semesterId,
                         String accessStatus,
-                        String search) {
+                        String search,
+                        UserPrincipal principal) {
                 UUID collegeId = TenantContext.requireCollegeId();
+
+                UUID scopedDepartmentId = departmentId;
+                UUID scopedMentorUserId = null;
+
+                if (principal != null && (principal.role() == UserRole.HOD || principal.role() == UserRole.FACULTY)) {
+                        UUID userDeptId = resolveUserDepartmentId(collegeId, principal);
+                        if (departmentId != null && !departmentId.equals(userDeptId)) {
+                                throw new AccessDeniedException("You cannot view students from another department.");
+                        }
+                        scopedDepartmentId = userDeptId;
+                        if (principal.role() == UserRole.FACULTY) {
+                                scopedMentorUserId = principal.userId();
+                        }
+                }
+
+                final UUID effectiveDepartmentId = scopedDepartmentId;
+                final UUID effectiveMentorUserId = scopedMentorUserId;
 
                 // Fetch primary parent phones in one query to avoid N+1
                 Map<UUID, String> parentPhoneByStudent = new HashMap<>();
@@ -77,7 +97,8 @@ public class StudentService {
                 String q = search != null ? search.trim().toLowerCase() : "";
 
                 return studentRepository.findAllByCollegeIdOrderByRegNoAsc(collegeId).stream()
-                                .filter(s -> departmentId == null || departmentId.equals(s.getDepartmentId()))
+                                .filter(s -> effectiveDepartmentId == null || effectiveDepartmentId.equals(s.getDepartmentId()))
+                                .filter(s -> effectiveMentorUserId == null || effectiveMentorUserId.equals(s.getMentorUserId()))
                                 .filter(s -> batchId == null || batchId.equals(s.getBatchId()))
                                 .filter(s -> semesterId == null || semesterId.equals(s.getCurrentSemesterId()))
                                 .filter(s -> accessStatus == null || accessStatus.isBlank()
@@ -177,6 +198,22 @@ public class StudentService {
                 StudentEntity student = studentRepository.findByIdAndCollegeId(id, collegeId)
                                 .orElseThrow(() -> new ResourceNotFoundException("Student not found."));
                 studentRepository.delete(student);
+        }
+
+        private UUID resolveUserDepartmentId(UUID collegeId, UserPrincipal principal) {
+                UserEntity user = userRepository.findByIdAndCollegeId(principal.userId(), collegeId)
+                                .orElseThrow(() -> new AccessDeniedException("User account not found."));
+                if (user.getDepartmentId() != null) {
+                        return user.getDepartmentId();
+                }
+                if (principal.role() == UserRole.HOD) {
+                        return departmentRepository.findAllByCollegeIdAndHodUserId(collegeId, principal.userId())
+                                        .stream()
+                                        .findFirst()
+                                        .map(d -> d.getId())
+                                        .orElseThrow(() -> new AccessDeniedException("HOD is not assigned to a department."));
+                }
+                throw new AccessDeniedException("User is not assigned to a department.");
         }
 
         private void validateHierarchy(UUID collegeId, UUID departmentId, UUID batchId, UUID semesterId) {

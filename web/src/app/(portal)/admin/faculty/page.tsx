@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useMemo } from "react";
 import { apiClient } from "@/lib/api-client";
+import { useAuthStore } from "@/stores/auth-store";
 import {
     Users,
     Plus,
@@ -36,6 +37,8 @@ interface StaffMember {
 }
 
 export default function FacultyManagementPage() {
+    const user = useAuthStore((s) => s.user);
+    const isCollegeAdmin = user?.role === "COLLEGE_ADMIN";
     const [staffList, setStaffList] = useState<StaffMember[]>([]);
     const [departments, setDepartments] = useState<Department[]>([]);
     const [loading, setLoading] = useState(true);
@@ -227,13 +230,15 @@ export default function FacultyManagementPage() {
                         Institutional personnel management, departmental allocation, and system role authorization.
                     </p>
                 </div>
-                <button
-                    onClick={openCreateModal}
-                    className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-[#0b2b26] to-teal-700 hover:from-teal-900 hover:to-teal-800 text-white text-xs font-semibold rounded-xl shadow-xs transition-colors shrink-0"
-                >
-                    <Plus className="w-4 h-4" />
-                    <span>Add Personnel</span>
-                </button>
+                {isCollegeAdmin && (
+                    <button
+                        onClick={openCreateModal}
+                        className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-[#0b2b26] to-teal-700 hover:from-teal-900 hover:to-teal-800 text-white text-xs font-semibold rounded-xl shadow-xs transition-colors shrink-0"
+                    >
+                        <Plus className="w-4 h-4" />
+                        <span>Add Personnel</span>
+                    </button>
+                )}
             </div>
 
             {/* Notification Alerts */}
@@ -388,16 +393,18 @@ export default function FacultyManagementPage() {
                                             >
                                                 <Edit2 className="w-3.5 h-3.5" />
                                             </button>
-                                            <button
-                                                onClick={() => {
-                                                    setActiveStaff(staff);
-                                                    setIsDeleteOpen(true);
-                                                }}
-                                                className="p-1 hover:bg-rose-50 text-stone-400 hover:text-rose-700 transition-colors rounded-xl"
-                                                title="Delete staff record"
-                                            >
-                                                <Trash2 className="w-3.5 h-3.5" />
-                                            </button>
+                                            {isCollegeAdmin && (
+                                                <button
+                                                    onClick={() => {
+                                                        setActiveStaff(staff);
+                                                        setIsDeleteOpen(true);
+                                                    }}
+                                                    className="p-1 hover:bg-rose-50 text-stone-400 hover:text-rose-700 transition-colors rounded-xl"
+                                                    title="Delete staff record"
+                                                >
+                                                    <Trash2 className="w-3.5 h-3.5" />
+                                                </button>
+                                            )}
                                         </td>
                                     </tr>
                                 );

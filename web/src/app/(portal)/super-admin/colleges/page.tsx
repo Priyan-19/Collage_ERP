@@ -23,8 +23,8 @@ import {
 
 interface OnboardedResult {
     collegeId: string;
-    collegeCode: string;
-    collegeName: string;
+    code: string;
+    name: string;
     primaryColor: string;
     adminUserId: string;
 }
@@ -134,7 +134,7 @@ export default function SuperAdminCollegesPage() {
                 payload
             );
             setCreatedResult(res.data);
-            setSuccessMsg(`College '${res.data.collegeName}' onboarded successfully!`);
+            setSuccessMsg(`College '${res.data.name}' onboarded successfully!`);
             fetchColleges();
         } catch (err: any) {
             setErrorMsg(err.message || "Failed to onboard college");
@@ -525,7 +525,7 @@ export default function SuperAdminCollegesPage() {
                                     </div>
                                     <div>
                                         <span className="text-stone-500">College Code: </span>
-                                        <span className="font-bold">{createdResult.collegeCode}</span>
+                                        <span className="font-bold">{createdResult.code}</span>
                                     </div>
                                     <div>
                                         <span className="text-stone-500">Admin User ID: </span>

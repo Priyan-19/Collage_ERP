@@ -131,32 +131,34 @@ export default function DashboardPage() {
                 </p>
             </div>
 
-            {/* 4 KPI Summary Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                {kpiCards.map((kpi) => {
-                    const Icon = kpi.icon;
-                    return (
-                        <div
-                            key={kpi.label}
-                            className="p-5 rounded-2xl bg-white border border-stone-200/80 shadow-xs flex items-center gap-4"
-                        >
+            {/* 4 KPI Summary Cards (College Admin only) */}
+            {user?.role === "COLLEGE_ADMIN" && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    {kpiCards.map((kpi) => {
+                        const Icon = kpi.icon;
+                        return (
                             <div
-                                className={`w-12 h-12 rounded-xl ${kpi.bg} ${kpi.iconColor} flex items-center justify-center shrink-0`}
+                                key={kpi.label}
+                                className="p-5 rounded-2xl bg-white border border-stone-200/80 shadow-xs flex items-center gap-4"
                             >
-                                <Icon className="w-6 h-6" />
+                                <div
+                                    className={`w-12 h-12 rounded-xl ${kpi.bg} ${kpi.iconColor} flex items-center justify-center shrink-0`}
+                                >
+                                    <Icon className="w-6 h-6" />
+                                </div>
+                                <div className="min-w-0">
+                                    <p className="text-2xl font-extrabold text-stone-900 leading-none">
+                                        {kpi.value}
+                                    </p>
+                                    <p className="text-xs font-medium text-stone-500 mt-1.5 truncate">
+                                        {kpi.label}
+                                    </p>
+                                </div>
                             </div>
-                            <div className="min-w-0">
-                                <p className="text-2xl font-extrabold text-stone-900 leading-none">
-                                    {kpi.value}
-                                </p>
-                                <p className="text-xs font-medium text-stone-500 mt-1.5 truncate">
-                                    {kpi.label}
-                                </p>
-                            </div>
-                        </div>
-                    );
-                })}
-            </div>
+                        );
+                    })}
+                </div>
+            )}
 
             {/* Middle Row: Quick Modules + Recent Notices */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
