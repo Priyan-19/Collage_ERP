@@ -44,6 +44,7 @@ export default function SuperAdminCollegesPage() {
     const [adminName, setAdminName] = useState("");
     const [adminEmail, setAdminEmail] = useState("");
     const [adminPassword, setAdminPassword] = useState("");
+    const [collegeType, setCollegeType] = useState<"CUSTOM" | "ENGINEERING" | "ARTS_AND_SCIENCE">("ENGINEERING");
     const [submitting, setSubmitting] = useState(false);
     const [createdResult, setCreatedResult] = useState<OnboardedResult | null>(null);
 
@@ -108,6 +109,7 @@ export default function SuperAdminCollegesPage() {
         setAdminName("");
         setAdminEmail("");
         setAdminPassword("");
+        setCollegeType("ENGINEERING");
         setCreatedResult(null);
         setIsModalOpen(true);
     };
@@ -126,6 +128,7 @@ export default function SuperAdminCollegesPage() {
             adminName: adminName.trim(),
             adminEmail: adminEmail.trim(),
             adminPassword: adminPassword,
+            collegeType: collegeType,
         };
 
         try {
@@ -589,6 +592,21 @@ export default function SuperAdminCollegesPage() {
                                         placeholder="Enter official college name"
                                         className="w-full px-3.5 py-2 text-xs rounded-xl border border-stone-300 font-medium focus:outline-none focus:ring-2 focus:ring-teal-600"
                                     />
+                                </div>
+
+                                <div>
+                                    <label className="block text-xs font-bold text-stone-700 uppercase tracking-wider mb-1.5">
+                                        College Type (Default Programs &amp; Departments)
+                                    </label>
+                                    <select
+                                        value={collegeType}
+                                        onChange={(e) => setCollegeType(e.target.value as "CUSTOM" | "ENGINEERING" | "ARTS_AND_SCIENCE")}
+                                        className="w-full px-3.5 py-2 text-xs border border-stone-300 bg-white font-medium focus:outline-none focus:ring-2 focus:ring-teal-600"
+                                    >
+                                        <option value="ENGINEERING">Engineering College (B.E: CSE, ECE, EEE, MECH &bull; B.TECH: IT, AIDS)</option>
+                                        <option value="ARTS_AND_SCIENCE">Arts &amp; Science College (B.SC: CS, IT, MATHS, PHYSICS &bull; M.SC: CS, DATA_SCI)</option>
+                                        <option value="CUSTOM">Custom (Empty — configure manually)</option>
+                                    </select>
                                 </div>
 
                                 <div className="pt-2 border-t border-stone-100">

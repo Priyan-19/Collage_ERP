@@ -20,7 +20,14 @@ public final class TenantDtos {
                         @Size(max = 150) String adminFullName,
                         @Size(max = 150) String adminName,
                         @NotBlank(message = "Admin email is required") @Email String adminEmail,
-                        @NotBlank(message = "Admin password is required") @Size(min = 8, max = 100, message = "Password must be 8-100 characters") String adminPassword) {
+                        @NotBlank(message = "Admin password is required") @Size(min = 8, max = 100, message = "Password must be 8-100 characters") String adminPassword,
+                        String collegeType) {
+                public OnboardCollegeRequest(
+                                String code, String name, String primaryColor,
+                                String adminFullName, String adminName,
+                                String adminEmail, String adminPassword) {
+                        this(code, name, primaryColor, adminFullName, adminName, adminEmail, adminPassword, null);
+                }
                 public String getEffectiveAdminName() {
                         if (adminFullName != null && !adminFullName.isBlank()) {
                                 return adminFullName.trim();

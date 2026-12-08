@@ -54,6 +54,16 @@ interface Student {
     accessStatus: "ACTIVE" | "RESTRICTED";
     restrictionReason: string | null;
     parentPhone: string | null;
+    bloodGroup?: string | null;
+    schoolingDetails?: string | null;
+    previousSemDetails?: string | null;
+    extracurricularActivities?: string | null;
+    dateOfBirth?: string | null;
+    gender?: string | null;
+    studentPhone?: string | null;
+    studentEmail?: string | null;
+    address?: string | null;
+    emergencyContact?: string | null;
 }
 
 interface ImportRowError {
@@ -111,6 +121,16 @@ export default function StudentsRegistryPage() {
         relationship: "GUARDIAN",
         accessStatus: "ACTIVE" as "ACTIVE" | "RESTRICTED",
         restrictionReason: "",
+        bloodGroup: "",
+        schoolingDetails: "",
+        previousSemDetails: "",
+        extracurricularActivities: "",
+        dateOfBirth: "",
+        gender: "",
+        studentPhone: "",
+        studentEmail: "",
+        address: "",
+        emergencyContact: "",
     });
     const [formSubmitting, setFormSubmitting] = useState(false);
     const [formError, setFormError] = useState<string | null>(null);
@@ -194,6 +214,16 @@ export default function StudentsRegistryPage() {
             relationship: "GUARDIAN",
             accessStatus: "ACTIVE",
             restrictionReason: "",
+            bloodGroup: "",
+            schoolingDetails: "",
+            previousSemDetails: "",
+            extracurricularActivities: "",
+            dateOfBirth: "",
+            gender: "",
+            studentPhone: "",
+            studentEmail: "",
+            address: "",
+            emergencyContact: "",
         });
         setFormError(null);
         setIsCreateOpen(true);
@@ -216,6 +246,16 @@ export default function StudentsRegistryPage() {
             relationship: "GUARDIAN",
             accessStatus: s.accessStatus,
             restrictionReason: s.restrictionReason || "",
+            bloodGroup: s.bloodGroup || "",
+            schoolingDetails: s.schoolingDetails || "",
+            previousSemDetails: s.previousSemDetails || "",
+            extracurricularActivities: s.extracurricularActivities || "",
+            dateOfBirth: s.dateOfBirth || "",
+            gender: s.gender || "",
+            studentPhone: s.studentPhone || "",
+            studentEmail: s.studentEmail || "",
+            address: s.address || "",
+            emergencyContact: s.emergencyContact || "",
         });
         setFormError(null);
         setIsEditOpen(true);
@@ -239,6 +279,16 @@ export default function StudentsRegistryPage() {
                 parentName: formData.parentName.trim() || null,
                 parentEmail: formData.parentEmail.trim() || null,
                 relationship: formData.relationship,
+                bloodGroup: formData.bloodGroup.trim() || null,
+                schoolingDetails: formData.schoolingDetails.trim() || null,
+                previousSemDetails: formData.previousSemDetails.trim() || null,
+                extracurricularActivities: formData.extracurricularActivities.trim() || null,
+                dateOfBirth: formData.dateOfBirth.trim() || null,
+                gender: formData.gender.trim() || null,
+                studentPhone: formData.studentPhone.trim() || null,
+                studentEmail: formData.studentEmail.trim() || null,
+                address: formData.address.trim() || null,
+                emergencyContact: formData.emergencyContact.trim() || null,
             });
             setIsCreateOpen(false);
             setSuccessMessage("Student registered successfully.");
@@ -269,6 +319,16 @@ export default function StudentsRegistryPage() {
                 accessStatus: formData.accessStatus,
                 restrictionReason:
                     formData.accessStatus === "RESTRICTED" ? formData.restrictionReason.trim() : null,
+                bloodGroup: formData.bloodGroup.trim() || null,
+                schoolingDetails: formData.schoolingDetails.trim() || null,
+                previousSemDetails: formData.previousSemDetails.trim() || null,
+                extracurricularActivities: formData.extracurricularActivities.trim() || null,
+                dateOfBirth: formData.dateOfBirth.trim() || null,
+                gender: formData.gender.trim() || null,
+                studentPhone: formData.studentPhone.trim() || null,
+                studentEmail: formData.studentEmail.trim() || null,
+                address: formData.address.trim() || null,
+                emergencyContact: formData.emergencyContact.trim() || null,
             });
             setIsEditOpen(false);
             setSuccessMessage("Student record updated.");
@@ -642,6 +702,167 @@ export default function StudentsRegistryPage() {
                                 </div>
                             )}
 
+                            <div className="pt-2 border-t border-stone-100 space-y-3">
+                                <p className="text-[11px] font-bold text-teal-700 uppercase tracking-wider">
+                                    Student Basic &amp; Compulsory Details
+                                </p>
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                    <div>
+                                        <label className="block font-semibold text-stone-700 mb-1">
+                                            Date of Birth
+                                        </label>
+                                        <input
+                                            type="date"
+                                            value={formData.dateOfBirth}
+                                            onChange={(e) =>
+                                                setFormData({ ...formData, dateOfBirth: e.target.value })
+                                            }
+                                            className="w-full px-3 py-1.5 border border-stone-300 rounded-xl"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block font-semibold text-stone-700 mb-1">
+                                            Gender
+                                        </label>
+                                        <select
+                                            value={formData.gender}
+                                            onChange={(e) =>
+                                                setFormData({ ...formData, gender: e.target.value })
+                                            }
+                                            className="w-full px-3 py-1.5 border border-stone-300 rounded-xl bg-white"
+                                        >
+                                            <option value="">-- Select --</option>
+                                            <option value="MALE">Male</option>
+                                            <option value="FEMALE">Female</option>
+                                            <option value="OTHER">Other</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label className="block font-semibold text-stone-700 mb-1">
+                                            Blood Group
+                                        </label>
+                                        <input
+                                            type="text"
+                                            placeholder="e.g. O+"
+                                            value={formData.bloodGroup}
+                                            onChange={(e) =>
+                                                setFormData({ ...formData, bloodGroup: e.target.value })
+                                            }
+                                            className="w-full px-3 py-1.5 border border-stone-300 rounded-xl"
+                                        />
+                                    </div>
+                                </div>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div>
+                                        <label className="block font-semibold text-stone-700 mb-1">
+                                            Student Mobile
+                                        </label>
+                                        <input
+                                            type="text"
+                                            placeholder="e.g. +91 98401 11223"
+                                            value={formData.studentPhone}
+                                            onChange={(e) =>
+                                                setFormData({ ...formData, studentPhone: e.target.value })
+                                            }
+                                            className="w-full px-3 py-1.5 border border-stone-300 rounded-xl"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block font-semibold text-stone-700 mb-1">
+                                            Student Email
+                                        </label>
+                                        <input
+                                            type="email"
+                                            placeholder="e.g. student@college.edu.in"
+                                            value={formData.studentEmail}
+                                            onChange={(e) =>
+                                                setFormData({ ...formData, studentEmail: e.target.value })
+                                            }
+                                            className="w-full px-3 py-1.5 border border-stone-300 rounded-xl"
+                                        />
+                                    </div>
+                                </div>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div>
+                                        <label className="block font-semibold text-stone-700 mb-1">
+                                            Emergency Contact
+                                        </label>
+                                        <input
+                                            type="text"
+                                            placeholder="e.g. Father • +91 9876543210"
+                                            value={formData.emergencyContact}
+                                            onChange={(e) =>
+                                                setFormData({ ...formData, emergencyContact: e.target.value })
+                                            }
+                                            className="w-full px-3 py-1.5 border border-stone-300 rounded-xl"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block font-semibold text-stone-700 mb-1">
+                                            Residential Address
+                                        </label>
+                                        <input
+                                            type="text"
+                                            placeholder="Door No, Street, City, Pincode"
+                                            value={formData.address}
+                                            onChange={(e) =>
+                                                setFormData({ ...formData, address: e.target.value })
+                                            }
+                                            className="w-full px-3 py-1.5 border border-stone-300 rounded-xl"
+                                        />
+                                    </div>
+                                </div>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div>
+                                        <label className="block font-semibold text-stone-700 mb-1">
+                                            Schooling (10th / 12th)
+                                        </label>
+                                        <input
+                                            type="text"
+                                            placeholder="e.g. 92% HSC, ABC Hr Sec School"
+                                            value={formData.schoolingDetails}
+                                            onChange={(e) =>
+                                                setFormData({ ...formData, schoolingDetails: e.target.value })
+                                            }
+                                            className="w-full px-3 py-1.5 border border-stone-300 rounded-xl"
+                                        />
+                                    </div>
+                                </div>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div>
+                                        <label className="block font-semibold text-stone-700 mb-1">
+                                            Previous Sem Details &amp; Marks
+                                        </label>
+                                        <input
+                                            type="text"
+                                            placeholder="e.g. Sem 1: 8.6 SGPA, All Clear"
+                                            value={formData.previousSemDetails}
+                                            onChange={(e) =>
+                                                setFormData({ ...formData, previousSemDetails: e.target.value })
+                                            }
+                                            className="w-full px-3 py-1.5 border border-stone-300 rounded-xl"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block font-semibold text-stone-700 mb-1">
+                                            Extracurricular Activities
+                                        </label>
+                                        <input
+                                            type="text"
+                                            placeholder="e.g. NSS, Hackathon, Cricket"
+                                            value={formData.extracurricularActivities}
+                                            onChange={(e) =>
+                                                setFormData({
+                                                    ...formData,
+                                                    extracurricularActivities: e.target.value,
+                                                })
+                                            }
+                                            className="w-full px-3 py-1.5 border border-stone-300 rounded-xl"
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+
                             <div className="flex justify-end gap-2 pt-3 border-t border-stone-200">
                                 <button
                                     type="button"
@@ -886,6 +1107,167 @@ export default function StudentsRegistryPage() {
                                     </div>
                                 </div>
                             )}
+
+                            <div className="pt-2 border-t border-stone-100 space-y-3">
+                                <p className="text-[11px] font-bold text-teal-700 uppercase tracking-wider">
+                                    Student Basic &amp; Compulsory Details
+                                </p>
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                    <div>
+                                        <label className="block font-semibold text-stone-700 mb-1">
+                                            Date of Birth
+                                        </label>
+                                        <input
+                                            type="date"
+                                            value={formData.dateOfBirth}
+                                            onChange={(e) =>
+                                                setFormData({ ...formData, dateOfBirth: e.target.value })
+                                            }
+                                            className="w-full px-3 py-1.5 border border-stone-300 rounded-xl"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block font-semibold text-stone-700 mb-1">
+                                            Gender
+                                        </label>
+                                        <select
+                                            value={formData.gender}
+                                            onChange={(e) =>
+                                                setFormData({ ...formData, gender: e.target.value })
+                                            }
+                                            className="w-full px-3 py-1.5 border border-stone-300 rounded-xl bg-white"
+                                        >
+                                            <option value="">-- Select --</option>
+                                            <option value="MALE">Male</option>
+                                            <option value="FEMALE">Female</option>
+                                            <option value="OTHER">Other</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label className="block font-semibold text-stone-700 mb-1">
+                                            Blood Group
+                                        </label>
+                                        <input
+                                            type="text"
+                                            placeholder="e.g. O+"
+                                            value={formData.bloodGroup}
+                                            onChange={(e) =>
+                                                setFormData({ ...formData, bloodGroup: e.target.value })
+                                            }
+                                            className="w-full px-3 py-1.5 border border-stone-300 rounded-xl"
+                                        />
+                                    </div>
+                                </div>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div>
+                                        <label className="block font-semibold text-stone-700 mb-1">
+                                            Student Mobile
+                                        </label>
+                                        <input
+                                            type="text"
+                                            placeholder="e.g. +91 98401 11223"
+                                            value={formData.studentPhone}
+                                            onChange={(e) =>
+                                                setFormData({ ...formData, studentPhone: e.target.value })
+                                            }
+                                            className="w-full px-3 py-1.5 border border-stone-300 rounded-xl"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block font-semibold text-stone-700 mb-1">
+                                            Student Email
+                                        </label>
+                                        <input
+                                            type="email"
+                                            placeholder="e.g. student@college.edu.in"
+                                            value={formData.studentEmail}
+                                            onChange={(e) =>
+                                                setFormData({ ...formData, studentEmail: e.target.value })
+                                            }
+                                            className="w-full px-3 py-1.5 border border-stone-300 rounded-xl"
+                                        />
+                                    </div>
+                                </div>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div>
+                                        <label className="block font-semibold text-stone-700 mb-1">
+                                            Emergency Contact
+                                        </label>
+                                        <input
+                                            type="text"
+                                            placeholder="e.g. Father • +91 9876543210"
+                                            value={formData.emergencyContact}
+                                            onChange={(e) =>
+                                                setFormData({ ...formData, emergencyContact: e.target.value })
+                                            }
+                                            className="w-full px-3 py-1.5 border border-stone-300 rounded-xl"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block font-semibold text-stone-700 mb-1">
+                                            Residential Address
+                                        </label>
+                                        <input
+                                            type="text"
+                                            placeholder="Door No, Street, City, Pincode"
+                                            value={formData.address}
+                                            onChange={(e) =>
+                                                setFormData({ ...formData, address: e.target.value })
+                                            }
+                                            className="w-full px-3 py-1.5 border border-stone-300 rounded-xl"
+                                        />
+                                    </div>
+                                </div>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div>
+                                        <label className="block font-semibold text-stone-700 mb-1">
+                                            Schooling (10th / 12th)
+                                        </label>
+                                        <input
+                                            type="text"
+                                            placeholder="e.g. 92% HSC, ABC Hr Sec School"
+                                            value={formData.schoolingDetails}
+                                            onChange={(e) =>
+                                                setFormData({ ...formData, schoolingDetails: e.target.value })
+                                            }
+                                            className="w-full px-3 py-1.5 border border-stone-300 rounded-xl"
+                                        />
+                                    </div>
+                                </div>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div>
+                                        <label className="block font-semibold text-stone-700 mb-1">
+                                            Previous Sem Details &amp; Marks
+                                        </label>
+                                        <input
+                                            type="text"
+                                            placeholder="e.g. Sem 1: 8.6 SGPA, All Clear"
+                                            value={formData.previousSemDetails}
+                                            onChange={(e) =>
+                                                setFormData({ ...formData, previousSemDetails: e.target.value })
+                                            }
+                                            className="w-full px-3 py-1.5 border border-stone-300 rounded-xl"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block font-semibold text-stone-700 mb-1">
+                                            Extracurricular Activities
+                                        </label>
+                                        <input
+                                            type="text"
+                                            placeholder="e.g. NSS, Hackathon, Cricket"
+                                            value={formData.extracurricularActivities}
+                                            onChange={(e) =>
+                                                setFormData({
+                                                    ...formData,
+                                                    extracurricularActivities: e.target.value,
+                                                })
+                                            }
+                                            className="w-full px-3 py-1.5 border border-stone-300 rounded-xl"
+                                        />
+                                    </div>
+                                </div>
+                            </div>
 
                             <div className="flex justify-end gap-2 pt-3 border-t border-stone-200">
                                 <button

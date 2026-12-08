@@ -142,6 +142,18 @@ public class StudentService {
                                 request.section(),
                                 request.mentorUserId());
 
+                student.updateExtendedProfile(
+                                request.bloodGroup(),
+                                request.schoolingDetails(),
+                                request.previousSemDetails(),
+                                request.extracurricularActivities(),
+                                request.dateOfBirth(),
+                                request.gender(),
+                                request.studentPhone(),
+                                request.studentEmail(),
+                                request.address(),
+                                request.emergencyContact());
+
                 StudentEntity saved = studentRepository.saveAndFlush(student);
 
                 String normalizedPhone = normalizePhone(request.parentPhone());
@@ -187,6 +199,17 @@ public class StudentService {
                                 request.mentorUserId(),
                                 request.accessStatus(),
                                 request.restrictionReason());
+                student.updateExtendedProfile(
+                                request.bloodGroup(),
+                                request.schoolingDetails(),
+                                request.previousSemDetails(),
+                                request.extracurricularActivities(),
+                                request.dateOfBirth(),
+                                request.gender(),
+                                request.studentPhone(),
+                                request.studentEmail(),
+                                request.address(),
+                                request.emergencyContact());
 
                 StudentEntity saved = studentRepository.save(student);
                 return toResponse(saved, null);
@@ -285,6 +308,16 @@ public class StudentService {
                                 s.getAccessStatus(),
                                 s.getRestrictionReason(),
                                 parentPhone,
+                                s.getBloodGroup(),
+                                s.getSchoolingDetails(),
+                                s.getPreviousSemDetails(),
+                                s.getExtracurricularActivities(),
+                                s.getDateOfBirth(),
+                                s.getGender(),
+                                s.getStudentPhone(),
+                                s.getStudentEmail(),
+                                s.getAddress(),
+                                s.getEmergencyContact(),
                                 s.getCreatedAt());
         }
 }

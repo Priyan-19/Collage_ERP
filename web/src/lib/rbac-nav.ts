@@ -16,6 +16,7 @@ import {
     FileCheck2,
     IndianRupee,
     LifeBuoy,
+    Briefcase,
     LucideIcon,
 } from "lucide-react";
 
@@ -213,6 +214,15 @@ export const PORTAL_MODULES: NavModuleItem[] = [
         showOnDashboard: true,
     },
     {
+        label: "Placements",
+        href: "/admin/placements",
+        description: "Track campus drives, rounds cleared, eliminations, and offer letters.",
+        icon: Briefcase,
+        roles: ["COLLEGE_ADMIN", "HOD", "FACULTY"],
+        group: "academics",
+        showOnDashboard: true,
+    },
+    {
         label: "Fees & Accounts",
         href: "/accounts/fees",
         description: "Fee heads, scholarships, concessions, and batch invoice generation.",
@@ -222,9 +232,9 @@ export const PORTAL_MODULES: NavModuleItem[] = [
         showOnDashboard: true,
     },
     {
-        label: "Library & Grievance Desk",
+        label: "Parent Feedback & Library",
         href: "/campus/desk",
-        description: "Central library book loans, grievance tickets, and staff directory.",
+        description: "Parent feedback/grievance tickets, central library loans, and staff directory.",
         icon: LifeBuoy,
         roles: ["COLLEGE_ADMIN", "COE", "HOD", "FACULTY", "ACCOUNTS"],
         group: "finance",

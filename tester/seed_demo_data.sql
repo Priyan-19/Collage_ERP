@@ -1,0 +1,333 @@
+-- ============================================================================
+-- FULL APPLICATION DEMO SEED DATA (Engineering + Arts & Science Colleges)
+-- Covers every module: Colleges, Programs, Departments, Batches, Semesters,
+-- Users (Admin, HOD, Faculty, COE, Accounts, Parents), Students (Extended Profile),
+-- Courses, Timetable, Calendar, Circulars, Assignments, Attendance, Leave/OD,
+-- Fees & Scholarships, Exams & CGPA, Library, Parent Feedback, and Placements.
+--
+-- Password for all demo staff accounts: SuperAdmin@123
+-- Parent Mobile OTP Login (College Code: DEMOENG): 9876543210 or 9876543211
+-- ============================================================================
+
+BEGIN;
+
+-- ============================================================================
+-- 1. DEMO COLLEGE 1: CRESCENT INSTITUTE OF ENGINEERING & TECHNOLOGY (DEMOENG)
+-- ============================================================================
+INSERT INTO colleges (id, code, name, primary_color, status)
+VALUES (
+    '11110000-0000-4000-8000-000000000001',
+    'DEMOENG',
+    'Crescent Institute of Engineering & Technology',
+    '#0F766E',
+    'ACTIVE'
+)
+ON CONFLICT (id) DO NOTHING;
+
+SELECT set_config('app.current_college_id', '11110000-0000-4000-8000-000000000001', true);
+
+-- Programs (Engineering defaults: B.E & B.TECH)
+INSERT INTO programs (id, college_id, code, name, duration_years, total_semesters)
+VALUES
+    ('11110000-0000-4000-8000-000000000010', '11110000-0000-4000-8000-000000000001', 'B.E',    'Bachelor of Engineering', 4, 8),
+    ('11110000-0000-4000-8000-000000000011', '11110000-0000-4000-8000-000000000001', 'B.TECH', 'Bachelor of Technology',  4, 8)
+ON CONFLICT (id) DO NOTHING;
+
+-- Departments
+INSERT INTO departments (id, college_id, program_id, code, name)
+VALUES
+    ('11110000-0000-4000-8000-000000000020', '11110000-0000-4000-8000-000000000001', '11110000-0000-4000-8000-000000000010', 'CSE',  'Computer Science & Engineering'),
+    ('11110000-0000-4000-8000-000000000021', '11110000-0000-4000-8000-000000000001', '11110000-0000-4000-8000-000000000010', 'ECE',  'Electronics & Communication Engineering'),
+    ('11110000-0000-4000-8000-000000000022', '11110000-0000-4000-8000-000000000001', '11110000-0000-4000-8000-000000000010', 'EEE',  'Electrical & Electronics Engineering'),
+    ('11110000-0000-4000-8000-000000000023', '11110000-0000-4000-8000-000000000001', '11110000-0000-4000-8000-000000000010', 'MECH', 'Mechanical Engineering'),
+    ('11110000-0000-4000-8000-000000000024', '11110000-0000-4000-8000-000000000001', '11110000-0000-4000-8000-000000000011', 'IT',   'Information Technology'),
+    ('11110000-0000-4000-8000-000000000025', '11110000-0000-4000-8000-000000000001', '11110000-0000-4000-8000-000000000011', 'AIDS', 'Artificial Intelligence & Data Science')
+ON CONFLICT (id) DO NOTHING;
+
+-- Batches & Current Semesters (Final Year 2023-2027 Sem 7 + First Year 2026-2030 Sem 1)
+INSERT INTO batches (id, college_id, program_id, name, start_year, end_year, current_semester, is_active)
+VALUES
+    ('11110000-0000-4000-8000-000000000030', '11110000-0000-4000-8000-000000000001', '11110000-0000-4000-8000-000000000010', '2023-2027', 2023, 2027, 7, TRUE),
+    ('11110000-0000-4000-8000-000000000031', '11110000-0000-4000-8000-000000000001', '11110000-0000-4000-8000-000000000010', '2026-2030', 2026, 2030, 1, TRUE)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO semesters (id, college_id, batch_id, semester_number, label, start_date, end_date, is_current)
+VALUES
+    ('11110000-0000-4000-8000-000000000040', '11110000-0000-4000-8000-000000000001', '11110000-0000-4000-8000-000000000030', 7, 'Semester 7', CURRENT_DATE - INTERVAL '45 days', CURRENT_DATE + INTERVAL '75 days', TRUE),
+    ('11110000-0000-4000-8000-000000000041', '11110000-0000-4000-8000-000000000001', '11110000-0000-4000-8000-000000000031', 1, 'Semester 1', CURRENT_DATE - INTERVAL '30 days', CURRENT_DATE + INTERVAL '90 days', TRUE)
+ON CONFLICT (id) DO NOTHING;
+
+-- Users across all Tenant Roles (Staff password: SuperAdmin@123)
+INSERT INTO users (id, college_id, role, full_name, phone, email, password_hash, department_id, is_active)
+VALUES
+    ('11110000-0000-4000-8000-000000000101', '11110000-0000-4000-8000-000000000001', 'COLLEGE_ADMIN', 'Dr. Meenakshi Sundaram',   '9001000001', 'admin@crescent.edu.in',          '$2a$10$sgWiON032bjW9EyGrs66leXKNv8A/B9ZUdT6GZ.HEcI/xBU2vm47u', NULL, TRUE),
+    ('11110000-0000-4000-8000-000000000102', '11110000-0000-4000-8000-000000000001', 'HOD',           'Dr. Rajeshwari Natarajan', '9001000002', 'hod.cse@crescent.edu.in',        '$2a$10$sgWiON032bjW9EyGrs66leXKNv8A/B9ZUdT6GZ.HEcI/xBU2vm47u', '11110000-0000-4000-8000-000000000020', TRUE),
+    ('11110000-0000-4000-8000-000000000103', '11110000-0000-4000-8000-000000000001', 'FACULTY',       'Prof. Karthik Subramanian','9001000003', 'faculty@crescent.edu.in',        '$2a$10$sgWiON032bjW9EyGrs66leXKNv8A/B9ZUdT6GZ.HEcI/xBU2vm47u', '11110000-0000-4000-8000-000000000020', TRUE),
+    ('11110000-0000-4000-8000-000000000104', '11110000-0000-4000-8000-000000000001', 'FACULTY',       'Prof. Anitha Krishnan',    '9001000004', 'anitha.faculty@crescent.edu.in', '$2a$10$sgWiON032bjW9EyGrs66leXKNv8A/B9ZUdT6GZ.HEcI/xBU2vm47u', '11110000-0000-4000-8000-000000000020', TRUE),
+    ('11110000-0000-4000-8000-000000000105', '11110000-0000-4000-8000-000000000001', 'COE',           'Dr. Venkatesh Iyer',       '9001000005', 'coe@crescent.edu.in',            '$2a$10$sgWiON032bjW9EyGrs66leXKNv8A/B9ZUdT6GZ.HEcI/xBU2vm47u', NULL, TRUE),
+    ('11110000-0000-4000-8000-000000000106', '11110000-0000-4000-8000-000000000001', 'ACCOUNTS',      'Mr. Suresh Babu',          '9001000006', 'accounts@crescent.edu.in',       '$2a$10$sgWiON032bjW9EyGrs66leXKNv8A/B9ZUdT6GZ.HEcI/xBU2vm47u', NULL, TRUE),
+    ('11110000-0000-4000-8000-000000000107', '11110000-0000-4000-8000-000000000001', 'PARENT',        'Mr. Ramesh Kumar',         '9876543210', 'ramesh.parent@gmail.com',        NULL, NULL, TRUE),
+    ('11110000-0000-4000-8000-000000000108', '11110000-0000-4000-8000-000000000001', 'PARENT',        'Mrs. Lakshmi Narayanan',   '9876543211', 'lakshmi.parent@gmail.com',       NULL, NULL, TRUE)
+ON CONFLICT (id) DO NOTHING;
+
+UPDATE departments
+SET hod_user_id = '11110000-0000-4000-8000-000000000102'
+WHERE id = '11110000-0000-4000-8000-000000000020';
+
+INSERT INTO parents (user_id, college_id, primary_phone, occupation, address)
+VALUES
+    ('11110000-0000-4000-8000-000000000107', '11110000-0000-4000-8000-000000000001', '9876543210', 'Senior Architect', '42 Anna Nagar West, Chennai'),
+    ('11110000-0000-4000-8000-000000000108', '11110000-0000-4000-8000-000000000001', '9876543211', 'Bank Manager',     '18 Adyar Main Road, Chennai')
+ON CONFLICT (user_id) DO NOTHING;
+
+-- Courses (Sem 7 & Sem 1)
+INSERT INTO courses (id, college_id, department_id, semester_number, course_code, course_name, credits, course_type)
+VALUES
+    ('11110000-0000-4000-8000-000000000201', '11110000-0000-4000-8000-000000000001', '11110000-0000-4000-8000-000000000020', 7, 'CS701',  'Cloud Computing & Microservices', 4.0, 'CORE'),
+    ('11110000-0000-4000-8000-000000000202', '11110000-0000-4000-8000-000000000001', '11110000-0000-4000-8000-000000000020', 7, 'CS702L', 'Cloud & DevOps Laboratory',       2.0, 'LAB'),
+    ('11110000-0000-4000-8000-000000000203', '11110000-0000-4000-8000-000000000001', '11110000-0000-4000-8000-000000000020', 7, 'CS703E', 'Distributed Systems',             3.0, 'ELECTIVE'),
+    ('11110000-0000-4000-8000-000000000204', '11110000-0000-4000-8000-000000000001', '11110000-0000-4000-8000-000000000020', 1, 'CS101',  'Problem Solving & Python',        4.0, 'CORE'),
+    ('11110000-0000-4000-8000-000000000205', '11110000-0000-4000-8000-000000000001', '11110000-0000-4000-8000-000000000020', 1, 'CS102L', 'Python Programming Lab',          2.0, 'LAB')
+ON CONFLICT (id) DO NOTHING;
+
+-- Students with Extended & Compulsory Basic Details (V2 + V3)
+INSERT INTO students (
+    id, college_id, reg_no, roll_no, full_name, department_id, batch_id,
+    current_semester_id, section, mentor_user_id, access_status,
+    blood_group, schooling_details, previous_sem_details, extracurricular_activities,
+    date_of_birth, gender, student_phone, student_email, address, emergency_contact
+)
+VALUES
+    (
+        '11110000-0000-4000-8000-000000000301', '11110000-0000-4000-8000-000000000001',
+        '23CS001', '23CS001', 'Aarav Ramesh',
+        '11110000-0000-4000-8000-000000000020', '11110000-0000-4000-8000-000000000030',
+        '11110000-0000-4000-8000-000000000040', 'A', '11110000-0000-4000-8000-000000000103', 'ACTIVE',
+        'O+',
+        '10th CBSE: 95.4% | 12th CBSE: 94.2% (DAV Public School, Chennai)',
+        'Sem 1: 8.60 | Sem 2: 8.80 | Sem 3: 8.95 | Sem 4: 9.00 | Sem 5: 9.10 | Sem 6: 9.20 (CGPA: 8.94)',
+        'IEEE Student Chair, Smart India Hackathon 2025 Finalist, District Badminton Player',
+        '2005-05-14', 'MALE', '+91 98401 11223', 'aarav.23cs001@crescent.edu.in',
+        '42 Anna Nagar West, Chennai - 600040', 'Mr. Ramesh Kumar (Father) • +91 9876543210'
+    ),
+    (
+        '11110000-0000-4000-8000-000000000302', '11110000-0000-4000-8000-000000000001',
+        '23CS002', '23CS002', 'Vikram Narayanan',
+        '11110000-0000-4000-8000-000000000020', '11110000-0000-4000-8000-000000000030',
+        '11110000-0000-4000-8000-000000000040', 'A', '11110000-0000-4000-8000-000000000103', 'ACTIVE',
+        'B+',
+        '10th State Board: 93.0% | 12th State Board: 91.5% (Velammal Vidyalaya)',
+        'Sem 1-6 Aggregate CGPA: 8.75 (Zero Arrears)',
+        'Robotics Club Lead, NSS Volunteer, Intra-College Quiz Winner',
+        '2005-09-22', 'MALE', '+91 98402 33445', 'vikram.23cs002@crescent.edu.in',
+        '18 Adyar Main Road, Chennai - 600020', 'Mrs. Lakshmi Narayanan (Mother) • +91 9876543211'
+    ),
+    (
+        '11110000-0000-4000-8000-000000000303', '11110000-0000-4000-8000-000000000001',
+        '23CS003', '23CS003', 'Sneha Balasubramanian',
+        '11110000-0000-4000-8000-000000000020', '11110000-0000-4000-8000-000000000030',
+        '11110000-0000-4000-8000-000000000040', 'A', '11110000-0000-4000-8000-000000000104', 'ACTIVE',
+        'A+',
+        '10th CBSE: 97.0% | 12th CBSE: 96.0% (PSBB Senior Secondary, Chennai)',
+        'Sem 1-6 Aggregate CGPA: 9.40 (Department Rank 2)',
+        'GDSC Campus Lead, Classical Carnatic Vocalist, Hackathon Mentor',
+        '2005-03-11', 'FEMALE', '+91 98403 55667', 'sneha.23cs003@crescent.edu.in',
+        '7 Mylapore East Mada St, Chennai - 600004', 'Mr. Balasubramanian (Father) • +91 98400 77889'
+    ),
+    (
+        '11110000-0000-4000-8000-000000000304', '11110000-0000-4000-8000-000000000001',
+        '26CS001', '26CS001', 'Diya Ramesh',
+        '11110000-0000-4000-8000-000000000020', '11110000-0000-4000-8000-000000000031',
+        '11110000-0000-4000-8000-000000000041', 'A', '11110000-0000-4000-8000-000000000104', 'ACTIVE',
+        'O+',
+        '10th CBSE: 94.0% | 12th CBSE: 92.8% (DAV Public School, Chennai)',
+        'Fresher — Semester 1 In Progress',
+        'Coding Club Member, National Science Olympiad Bronze Medalist',
+        '2008-07-19', 'FEMALE', '+91 98404 99001', 'diya.26cs001@crescent.edu.in',
+        '42 Anna Nagar West, Chennai - 600040', 'Mr. Ramesh Kumar (Father) • +91 9876543210'
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- Parent-Student Linkages (Ramesh has 2 wards: Aarav 23CS001 & Diya 26CS001)
+INSERT INTO student_parent_map (college_id, parent_user_id, student_id, relationship, is_primary)
+VALUES
+    ('11110000-0000-4000-8000-000000000001', '11110000-0000-4000-8000-000000000107', '11110000-0000-4000-8000-000000000301', 'FATHER', TRUE),
+    ('11110000-0000-4000-8000-000000000001', '11110000-0000-4000-8000-000000000107', '11110000-0000-4000-8000-000000000304', 'FATHER', FALSE),
+    ('11110000-0000-4000-8000-000000000001', '11110000-0000-4000-8000-000000000108', '11110000-0000-4000-8000-000000000302', 'MOTHER', TRUE)
+ON CONFLICT DO NOTHING;
+
+INSERT INTO student_electives (id, college_id, student_id, course_id, semester_id)
+VALUES
+    ('11110000-0000-4000-8000-000000000350', '11110000-0000-4000-8000-000000000001', '11110000-0000-4000-8000-000000000301', '11110000-0000-4000-8000-000000000203', '11110000-0000-4000-8000-000000000040'),
+    ('11110000-0000-4000-8000-000000000351', '11110000-0000-4000-8000-000000000001', '11110000-0000-4000-8000-000000000302', '11110000-0000-4000-8000-000000000203', '11110000-0000-4000-8000-000000000040')
+ON CONFLICT (id) DO NOTHING;
+
+-- Timetable Slots
+INSERT INTO timetable_slots (id, college_id, department_id, batch_id, semester_id, section, day_of_week, period_number, course_id, faculty_user_id, room_code)
+VALUES
+    ('11110000-0000-4000-8000-000000000401', '11110000-0000-4000-8000-000000000001', '11110000-0000-4000-8000-000000000020', '11110000-0000-4000-8000-000000000030', '11110000-0000-4000-8000-000000000040', 'A', 'MON', 1, '11110000-0000-4000-8000-000000000201', '11110000-0000-4000-8000-000000000103', 'CS-301'),
+    ('11110000-0000-4000-8000-000000000402', '11110000-0000-4000-8000-000000000001', '11110000-0000-4000-8000-000000000020', '11110000-0000-4000-8000-000000000030', '11110000-0000-4000-8000-000000000040', 'A', 'TUE', 2, '11110000-0000-4000-8000-000000000202', '11110000-0000-4000-8000-000000000103', 'CLOUD-LAB'),
+    ('11110000-0000-4000-8000-000000000403', '11110000-0000-4000-8000-000000000001', '11110000-0000-4000-8000-000000000020', '11110000-0000-4000-8000-000000000031', '11110000-0000-4000-8000-000000000041', 'A', 'MON', 1, '11110000-0000-4000-8000-000000000204', '11110000-0000-4000-8000-000000000104', 'LH-102')
+ON CONFLICT (id) DO NOTHING;
+
+-- Academic Calendar Events
+INSERT INTO academic_calendar_events (id, college_id, title, event_type, start_date, end_date, description)
+VALUES
+    ('11110000-0000-4000-8000-000000000410', '11110000-0000-4000-8000-000000000001', 'CIA-2 Internal Assessment', 'CIA_EXAM', CURRENT_DATE + INTERVAL '8 days', CURRENT_DATE + INTERVAL '12 days', 'Continuous Internal Assessment 2 for Odd Semester.'),
+    ('11110000-0000-4000-8000-000000000411', '11110000-0000-4000-8000-000000000001', 'Crescent Annual Tech Symposium', 'SYMPOSIUM', CURRENT_DATE + INTERVAL '18 days', CURRENT_DATE + INTERVAL '19 days', 'Inter-college coding, robotics, and paper presentation.')
+ON CONFLICT (id) DO NOTHING;
+
+-- Circulars
+INSERT INTO circulars (id, college_id, title, content, category, target_audience, published_by_user_id, is_pinned)
+VALUES
+    ('11110000-0000-4000-8000-000000000420', '11110000-0000-4000-8000-000000000001', 'Placement Season 2026-27: Zoho & Freshworks Drive', 'Eligible final-year CSE/IT/ECE students must carry updated resumes and college ID cards for technical rounds.', 'PLACEMENT', 'ALL_CAMPUS', '11110000-0000-4000-8000-000000000101', TRUE),
+    ('11110000-0000-4000-8000-000000000421', '11110000-0000-4000-8000-000000000001', '75% Minimum Attendance Reminder for End-Sem Hall Ticket', 'Parents and students are requested to monitor subject-wise attendance in RollCall prior to CIA-2.', 'URGENT', 'ALL_CAMPUS', '11110000-0000-4000-8000-000000000102', FALSE)
+ON CONFLICT (id) DO NOTHING;
+
+-- Course Assignments
+INSERT INTO course_assignments (id, college_id, course_id, semester_id, faculty_user_id, title, description, due_date, max_marks)
+VALUES
+    ('11110000-0000-4000-8000-000000000430', '11110000-0000-4000-8000-000000000001', '11110000-0000-4000-8000-000000000201', '11110000-0000-4000-8000-000000000040', '11110000-0000-4000-8000-000000000103', 'Docker & Kubernetes Deployment Lab', 'Containerize a Spring Boot REST API with PostgreSQL compose setup.', CURRENT_DATE + INTERVAL '6 days', 25.00),
+    ('11110000-0000-4000-8000-000000000431', '11110000-0000-4000-8000-000000000001', '11110000-0000-4000-8000-000000000204', '11110000-0000-4000-8000-000000000041', '11110000-0000-4000-8000-000000000104', 'Python Functions & Recursion Sheet', 'Solve 10 recursion exercises and upload PDF.', CURRENT_DATE + INTERVAL '5 days', 20.00)
+ON CONFLICT (id) DO NOTHING;
+
+-- Attendance Sessions & Records (Aarav = 66.7% <75% alert, Vikram = 100%, Diya = 100%)
+INSERT INTO attendance_sessions (id, college_id, department_id, batch_id, semester_id, section, course_id, session_date, period_number, faculty_user_id, topic_covered)
+VALUES
+    ('11110000-0000-4000-8000-000000000501', '11110000-0000-4000-8000-000000000001', '11110000-0000-4000-8000-000000000020', '11110000-0000-4000-8000-000000000030', '11110000-0000-4000-8000-000000000040', 'A', '11110000-0000-4000-8000-000000000201', CURRENT_DATE, 1, '11110000-0000-4000-8000-000000000103', 'Kubernetes Pods & Services'),
+    ('11110000-0000-4000-8000-000000000502', '11110000-0000-4000-8000-000000000001', '11110000-0000-4000-8000-000000000020', '11110000-0000-4000-8000-000000000030', '11110000-0000-4000-8000-000000000040', 'A', '11110000-0000-4000-8000-000000000201', CURRENT_DATE, 2, '11110000-0000-4000-8000-000000000103', 'API Gateway & Circuit Breakers'),
+    ('11110000-0000-4000-8000-000000000503', '11110000-0000-4000-8000-000000000001', '11110000-0000-4000-8000-000000000020', '11110000-0000-4000-8000-000000000030', '11110000-0000-4000-8000-000000000040', 'A', '11110000-0000-4000-8000-000000000202', CURRENT_DATE, 3, '11110000-0000-4000-8000-000000000103', 'CI/CD Pipeline Hands-On'),
+    ('11110000-0000-4000-8000-000000000504', '11110000-0000-4000-8000-000000000001', '11110000-0000-4000-8000-000000000020', '11110000-0000-4000-8000-000000000031', '11110000-0000-4000-8000-000000000041', 'A', '11110000-0000-4000-8000-000000000204', CURRENT_DATE, 1, '11110000-0000-4000-8000-000000000104', 'Loops & Lists in Python')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO attendance_records (id, college_id, session_id, student_id, status)
+VALUES
+    ('11110000-0000-4000-8000-000000000511', '11110000-0000-4000-8000-000000000001', '11110000-0000-4000-8000-000000000501', '11110000-0000-4000-8000-000000000301', 'PRESENT'),
+    ('11110000-0000-4000-8000-000000000512', '11110000-0000-4000-8000-000000000001', '11110000-0000-4000-8000-000000000502', '11110000-0000-4000-8000-000000000301', 'ABSENT'),
+    ('11110000-0000-4000-8000-000000000513', '11110000-0000-4000-8000-000000000001', '11110000-0000-4000-8000-000000000503', '11110000-0000-4000-8000-000000000301', 'PRESENT'),
+    ('11110000-0000-4000-8000-000000000514', '11110000-0000-4000-8000-000000000001', '11110000-0000-4000-8000-000000000501', '11110000-0000-4000-8000-000000000302', 'PRESENT'),
+    ('11110000-0000-4000-8000-000000000515', '11110000-0000-4000-8000-000000000001', '11110000-0000-4000-8000-000000000502', '11110000-0000-4000-8000-000000000302', 'PRESENT'),
+    ('11110000-0000-4000-8000-000000000516', '11110000-0000-4000-8000-000000000001', '11110000-0000-4000-8000-000000000503', '11110000-0000-4000-8000-000000000302', 'PRESENT'),
+    ('11110000-0000-4000-8000-000000000517', '11110000-0000-4000-8000-000000000001', '11110000-0000-4000-8000-000000000504', '11110000-0000-4000-8000-000000000304', 'PRESENT')
+ON CONFLICT (id) DO NOTHING;
+
+-- Leave / OD Requests
+INSERT INTO leave_od_requests (id, college_id, student_id, requested_by_user_id, request_type, from_date, to_date, reason, approval_stage)
+VALUES
+    ('11110000-0000-4000-8000-000000000601', '11110000-0000-4000-8000-000000000001', '11110000-0000-4000-8000-000000000301', '11110000-0000-4000-8000-000000000107', 'ON_DUTY', CURRENT_DATE + INTERVAL '2 days', CURRENT_DATE + INTERVAL '2 days', 'Attending TCS Digital Final Interview Panel', 'PENDING_MENTOR'),
+    ('11110000-0000-4000-8000-000000000602', '11110000-0000-4000-8000-000000000001', '11110000-0000-4000-8000-000000000302', '11110000-0000-4000-8000-000000000108', 'PERSONAL_LEAVE', CURRENT_DATE - INTERVAL '3 days', CURRENT_DATE - INTERVAL '3 days', 'Family wedding in Madurai', 'APPROVED')
+ON CONFLICT (id) DO NOTHING;
+
+-- Fee Structures, Scholarships & Invoices
+INSERT INTO fee_structures (id, college_id, program_id, batch_id, semester_id, fee_head, title, amount, due_date)
+VALUES
+    ('11110000-0000-4000-8000-000000000701', '11110000-0000-4000-8000-000000000001', '11110000-0000-4000-8000-000000000010', '11110000-0000-4000-8000-000000000030', '11110000-0000-4000-8000-000000000040', 'TUITION', 'Semester 7 Tuition & Placement Training Fee', 65000.00, CURRENT_DATE + INTERVAL '25 days'),
+    ('11110000-0000-4000-8000-000000000702', '11110000-0000-4000-8000-000000000001', '11110000-0000-4000-8000-000000000010', '11110000-0000-4000-8000-000000000031', '11110000-0000-4000-8000-000000000041', 'TUITION', 'Semester 1 Tuition Fee', 60000.00, CURRENT_DATE + INTERVAL '30 days')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO scholarships (id, college_id, student_id, semester_id, scholarship_type, title, discount_type, discount_value)
+VALUES
+    ('11110000-0000-4000-8000-000000000710', '11110000-0000-4000-8000-000000000001', '11110000-0000-4000-8000-000000000301', '11110000-0000-4000-8000-000000000040', 'MERIT', 'Dean Merit Scholarship', 'FIXED', 15000.00)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO student_fee_invoices (id, college_id, invoice_number, student_id, semester_id, gross_amount, scholarship_discount, net_amount, paid_amount, status, due_date)
+VALUES
+    ('11110000-0000-4000-8000-000000000720', '11110000-0000-4000-8000-000000000001', 'INV-CRES-2026-001', '11110000-0000-4000-8000-000000000301', '11110000-0000-4000-8000-000000000040', 65000.00, 15000.00, 50000.00, 0.00, 'UNPAID', CURRENT_DATE + INTERVAL '25 days'),
+    ('11110000-0000-4000-8000-000000000721', '11110000-0000-4000-8000-000000000001', 'INV-CRES-2026-002', '11110000-0000-4000-8000-000000000302', '11110000-0000-4000-8000-000000000040', 65000.00,     0.00, 65000.00, 65000.00, 'PAID', CURRENT_DATE + INTERVAL '25 days'),
+    ('11110000-0000-4000-8000-000000000722', '11110000-0000-4000-8000-000000000001', 'INV-CRES-2026-003', '11110000-0000-4000-8000-000000000304', '11110000-0000-4000-8000-000000000041', 60000.00,     0.00, 60000.00, 0.00, 'UNPAID', CURRENT_DATE + INTERVAL '30 days')
+ON CONFLICT (id) DO NOTHING;
+
+-- Published Exam Session, Marks & CGPA Summary
+INSERT INTO exam_sessions (id, college_id, semester_id, course_id, exam_type, title, max_marks, pass_marks, status, published_by, published_at)
+VALUES
+    ('11110000-0000-4000-8000-000000000801', '11110000-0000-4000-8000-000000000001', '11110000-0000-4000-8000-000000000040', '11110000-0000-4000-8000-000000000201', 'END_SEM', 'Semester 7 Cloud Computing End-Sem', 100.00, 50.00, 'PUBLISHED', '11110000-0000-4000-8000-000000000105', NOW())
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO exam_marks (id, college_id, exam_session_id, student_id, marks_obtained, is_absent, grade_letter, grade_point, is_arrear)
+VALUES
+    ('11110000-0000-4000-8000-000000000810', '11110000-0000-4000-8000-000000000001', '11110000-0000-4000-8000-000000000801', '11110000-0000-4000-8000-000000000301', 91.00, FALSE, 'O',  10.00, FALSE),
+    ('11110000-0000-4000-8000-000000000811', '11110000-0000-4000-8000-000000000001', '11110000-0000-4000-8000-000000000801', '11110000-0000-4000-8000-000000000302', 86.00, FALSE, 'A+',  9.00, FALSE),
+    ('11110000-0000-4000-8000-000000000812', '11110000-0000-4000-8000-000000000001', '11110000-0000-4000-8000-000000000801', '11110000-0000-4000-8000-000000000303', 95.00, FALSE, 'O',  10.00, FALSE)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO student_cgpa_summary (id, college_id, student_id, semester_id, total_credits, earned_credits, sgpa, cgpa, active_arrears)
+VALUES
+    ('11110000-0000-4000-8000-000000000820', '11110000-0000-4000-8000-000000000001', '11110000-0000-4000-8000-000000000301', '11110000-0000-4000-8000-000000000040', 4.0, 4.0, 10.00, 9.05, 0),
+    ('11110000-0000-4000-8000-000000000821', '11110000-0000-4000-8000-000000000001', '11110000-0000-4000-8000-000000000302', '11110000-0000-4000-8000-000000000040', 4.0, 4.0,  9.00, 8.80, 0),
+    ('11110000-0000-4000-8000-000000000822', '11110000-0000-4000-8000-000000000001', '11110000-0000-4000-8000-000000000303', '11110000-0000-4000-8000-000000000040', 4.0, 4.0, 10.00, 9.48, 0)
+ON CONFLICT (id) DO NOTHING;
+
+-- Library Loans & Parent Feedback / Grievance Tickets
+INSERT INTO library_loans (id, college_id, student_id, book_title, book_isbn, due_date, fine_amount, status)
+VALUES
+    ('11110000-0000-4000-8000-000000000901', '11110000-0000-4000-8000-000000000001', '11110000-0000-4000-8000-000000000301', 'Designing Data-Intensive Applications (Kleppmann)', '978-1449373320', CURRENT_DATE + INTERVAL '10 days', 0.00, 'ISSUED'),
+    ('11110000-0000-4000-8000-000000000902', '11110000-0000-4000-8000-000000000001', '11110000-0000-4000-8000-000000000304', 'Automate the Boring Stuff with Python', '978-1593279929', CURRENT_DATE + INTERVAL '14 days', 0.00, 'ISSUED')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO grievance_tickets (id, college_id, student_id, raised_by_user_id, category, subject, description, status)
+VALUES
+    ('11110000-0000-4000-8000-000000000910', '11110000-0000-4000-8000-000000000001', '11110000-0000-4000-8000-000000000301', '11110000-0000-4000-8000-000000000107', 'ACADEMIC', 'Evening Placement Coding Bootcamp Feedback', 'The weekend system design mock interviews helped Aarav clear Zoho rounds. Requesting one more session for Freshworks prep.', 'IN_PROGRESS'),
+    ('11110000-0000-4000-8000-000000000911', '11110000-0000-4000-8000-000000000001', '11110000-0000-4000-8000-000000000302', '11110000-0000-4000-8000-000000000108', 'TRANSPORT', 'Route 14 Bus Timing Feedback', 'Morning pickup at Adyar Signal is consistently 10 mins late; please check with transport desk.', 'OPEN')
+ON CONFLICT (id) DO NOTHING;
+
+-- Placement Drives & Student Placement Applications (V2)
+INSERT INTO placement_drives (id, college_id, company_name, job_role, package_lpa, drive_date, description)
+VALUES
+    ('11110000-0000-4000-8000-000000000950', '11110000-0000-4000-8000-000000000001', 'Zoho Corporation', 'Member Technical Staff (Software Developer)', 8.50,  CURRENT_DATE - INTERVAL '12 days', '4 rounds: Aptitude & C, Programming, Advanced Coding/LLD, Technical + HR.'),
+    ('11110000-0000-4000-8000-000000000951', '11110000-0000-4000-8000-000000000001', 'Freshworks',       'Associate Product Engineer',                   11.50, CURRENT_DATE - INTERVAL '5 days',  '4 rounds: Online DSA, Coding Pair, System Design, Engineering Manager.'),
+    ('11110000-0000-4000-8000-000000000952', '11110000-0000-4000-8000-000000000001', 'TCS Digital',      'Systems Engineer - Digital',                   7.00,  CURRENT_DATE - INTERVAL '2 days',  '3 rounds: NQT Coding, Technical Panel, Managerial + HR.'),
+    ('11110000-0000-4000-8000-000000000953', '11110000-0000-4000-8000-000000000001', 'Accenture',        'Associate Software Engineer',                  4.50,  CURRENT_DATE + INTERVAL '4 days',  'Cognitive + Technical + Coding + Communication Assessment.')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO student_placement_applications (
+    id, college_id, drive_id, student_id, status, rounds_cleared,
+    eliminated_round, offer_letter_received, offer_package, remarks
+)
+VALUES
+    ('11110000-0000-4000-8000-000000000960', '11110000-0000-4000-8000-000000000001', '11110000-0000-4000-8000-000000000950', '11110000-0000-4000-8000-000000000301', 'SELECTED',    4, NULL, TRUE, '8.50 LPA', 'Selected! Offer letter issued for Chennai campus.'),
+    ('11110000-0000-4000-8000-000000000961', '11110000-0000-4000-8000-000000000001', '11110000-0000-4000-8000-000000000951', '11110000-0000-4000-8000-000000000301', 'ELIMINATED',  2, 'Round 3 - System Design Interview', FALSE, NULL, 'Strong DSA; advised to revise distributed caching.'),
+    ('11110000-0000-4000-8000-000000000962', '11110000-0000-4000-8000-000000000001', '11110000-0000-4000-8000-000000000952', '11110000-0000-4000-8000-000000000301', 'IN_PROGRESS', 2, NULL, FALSE, NULL, 'Shortlisted for Final HR & Managerial round.'),
+    ('11110000-0000-4000-8000-000000000963', '11110000-0000-4000-8000-000000000001', '11110000-0000-4000-8000-000000000950', '11110000-0000-4000-8000-000000000302', 'ELIMINATED',  2, 'Round 3 - Advanced Coding / LLD', FALSE, NULL, 'Cleared aptitude & basic coding.'),
+    ('11110000-0000-4000-8000-000000000964', '11110000-0000-4000-8000-000000000001', '11110000-0000-4000-8000-000000000951', '11110000-0000-4000-8000-000000000303', 'SELECTED',    4, NULL, TRUE, '11.50 LPA', 'Top performer in System Design & Product round.'),
+    ('11110000-0000-4000-8000-000000000965', '11110000-0000-4000-8000-000000000001', '11110000-0000-4000-8000-000000000953', '11110000-0000-4000-8000-000000000302', 'APPLIED',     0, NULL, FALSE, NULL, 'Registered for upcoming campus drive.')
+ON CONFLICT (id) DO NOTHING;
+
+
+-- ============================================================================
+-- 2. DEMO COLLEGE 2: LOYOLA ARTS & SCIENCE COLLEGE (DEMOAS)
+-- ============================================================================
+INSERT INTO colleges (id, code, name, primary_color, status)
+VALUES (
+    '22220000-0000-4000-8000-000000000001',
+    'DEMOAS',
+    'Loyola Arts & Science College',
+    '#0B2B26',
+    'ACTIVE'
+)
+ON CONFLICT (id) DO NOTHING;
+
+SELECT set_config('app.current_college_id', '22220000-0000-4000-8000-000000000001', true);
+
+-- Programs (Arts & Science defaults: B.SC & M.SC)
+INSERT INTO programs (id, college_id, code, name, duration_years, total_semesters)
+VALUES
+    ('22220000-0000-4000-8000-000000000010', '22220000-0000-4000-8000-000000000001', 'B.SC', 'Bachelor of Science', 3, 6),
+    ('22220000-0000-4000-8000-000000000011', '22220000-0000-4000-8000-000000000001', 'M.SC', 'Master of Science',   2, 4)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO departments (id, college_id, program_id, code, name)
+VALUES
+    ('22220000-0000-4000-8000-000000000020', '22220000-0000-4000-8000-000000000001', '22220000-0000-4000-8000-000000000010', 'CS',       'Computer Science'),
+    ('22220000-0000-4000-8000-000000000021', '22220000-0000-4000-8000-000000000001', '22220000-0000-4000-8000-000000000010', 'IT',       'Information Technology'),
+    ('22220000-0000-4000-8000-000000000022', '22220000-0000-4000-8000-000000000001', '22220000-0000-4000-8000-000000000010', 'MATHS',    'Mathematics'),
+    ('22220000-0000-4000-8000-000000000023', '22220000-0000-4000-8000-000000000001', '22220000-0000-4000-8000-000000000010', 'PHYSICS',  'Physics'),
+    ('22220000-0000-4000-8000-000000000024', '22220000-0000-4000-8000-000000000001', '22220000-0000-4000-8000-000000000011', 'CS',       'Computer Science (PG)'),
+    ('22220000-0000-4000-8000-000000000025', '22220000-0000-4000-8000-000000000001', '22220000-0000-4000-8000-000000000011', 'DATA_SCI', 'Data Science')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO users (id, college_id, role, full_name, phone, email, password_hash, department_id, is_active)
+VALUES
+    ('22220000-0000-4000-8000-000000000101', '22220000-0000-4000-8000-000000000001', 'COLLEGE_ADMIN', 'Dr. Joseph Xavier', '9002000001', 'admin@loyolaas.edu.in', '$2a$10$sgWiON032bjW9EyGrs66leXKNv8A/B9ZUdT6GZ.HEcI/xBU2vm47u', NULL, TRUE)
+ON CONFLICT (id) DO NOTHING;
+
+COMMIT;

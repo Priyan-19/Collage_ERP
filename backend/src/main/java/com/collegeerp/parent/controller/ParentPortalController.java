@@ -92,6 +92,17 @@ public class ParentPortalController {
                 request.getRequestURI());
     }
 
+    @GetMapping("/wards/{studentId}/placements")
+    @Operation(summary = "Get placement drives, rounds cleared, elimination round & offer letters for a linked ward")
+    public ApiResponse<WardPlacementSummaryResponse> getWardPlacements(
+            @PathVariable UUID studentId,
+            @AuthenticationPrincipal UserPrincipal principal,
+            HttpServletRequest request) {
+        return ApiResponse.ok(
+                parentPortalService.getWardPlacements(principal.userId(), studentId),
+                request.getRequestURI());
+    }
+
     @GetMapping("/circulars")
     @Operation(summary = "List campus circulars for parents")
     public ApiResponse<List<ParentCircularItem>> listCirculars(

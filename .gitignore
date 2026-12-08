@@ -1,9 +1,11 @@
 # Environment secrets & credentials (keep untracked)
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
 *firebase*.json
 service-account*.json
+*.pem
+*.p12
 
 # Docker / local runtime data
 infra/postgres/data/
@@ -26,6 +28,7 @@ desktop.ini
 # Java / Maven (backend)
 backend/target/
 backend/.mvn/
+backend/logs/
 
 # Node / Next.js / Playwright (web)
 web/node_modules/
@@ -55,6 +58,11 @@ mobile/ios/Flutter/ephemeral/
 mobile/ios/Flutter/Generated.xcconfig
 *.jks
 *.keystore
+*.apk
+*.aab
+*.ipa
+coverage/
+**/coverage/
 
 # Local test / sample import files & backups
 student.csv

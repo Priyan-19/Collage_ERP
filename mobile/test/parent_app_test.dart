@@ -94,7 +94,7 @@ void main() {
     expect(find.textContaining('Attendance below 75%'), findsNothing);
   });
 
-  testWidgets('FeesTab displays invoice amounts and Day 11 hold banner', (tester) async {
+  testWidgets('FeesTab displays pending bills and previous payment history', (tester) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -104,9 +104,19 @@ void main() {
                   'grossAmount': 50000,
                   'scholarshipDiscount': 10000,
                   'netAmount': 40000,
+                  'paidAmount': 0,
                   'dueDate': '2026-09-30',
-                  'status': 'PENDING',
-                }
+                  'status': 'UNPAID',
+                },
+                {
+                  'invoiceNumber': 'INV-2025-002',
+                  'grossAmount': 45000,
+                  'scholarshipDiscount': 0,
+                  'netAmount': 45000,
+                  'paidAmount': 45000,
+                  'dueDate': '2025-09-30',
+                  'status': 'PAID',
+                },
               ]),
         ],
         child: const MaterialApp(home: Scaffold(body: FeesTab())),
@@ -115,9 +125,12 @@ void main() {
 
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Day 11'), findsOneWidget);
+    expect(find.text('CURRENT & PENDING BILLS'), findsOneWidget);
+    expect(find.text('PREVIOUS BILLS & PAYMENT HISTORY'), findsOneWidget);
     expect(find.text('INV-2026-001'), findsOneWidget);
     expect(find.text('Net Payable: ₹40000'), findsOneWidget);
+    expect(find.text('INV-2025-002'), findsOneWidget);
+    expect(find.text('Paid: ₹45000'), findsOneWidget);
   });
 
   testWidgets('ParentHomeTab renders retry card on error', (tester) async {

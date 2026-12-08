@@ -87,7 +87,10 @@ class _CampusCloudAppState extends ConsumerState<CampusCloudApp> {
           ),
         ),
       ),
-      home: home,
+      home: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 350),
+        child: home,
+      ),
     );
   }
 }

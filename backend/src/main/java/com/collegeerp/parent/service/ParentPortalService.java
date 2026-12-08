@@ -239,6 +239,43 @@ public class ParentPortalService {
     }
 
     @Transactional(readOnly = true)
+    public WardPlacementSummaryResponse getWardPlacements(UUID parentUserId, UUID studentId) {
+        UUID collegeId = TenantContext.requireCollegeId();
+        requireLinkedWard(collegeId, parentUserId, studentId);
+
+        List<WardPlacementApplicationItem> apps = jdbcTemplate.query(
+                """
+                SELECT a.id, d.company_name, d.job_role, d.package_lpa, d.drive_date,
+                       a.status, a.rounds_cleared, a.eliminated_round, a.offer_letter_received,
+                       a.offer_package, a.remarks
+                FROM student_placement_applications a
+                JOIN placement_drives d ON d.id = a.drive_id
+                WHERE a.college_id = ? AND a.student_id = ?
+                ORDER BY d.drive_date DESC
+                """,
+                (rs, rowNum) -> new WardPlacementApplicationItem(
+                        UUID.fromString(rs.getString("id")),
+                        rs.getString("company_name"),
+                        rs.getString("job_role"),
+                        rs.getBigDecimal("package_lpa"),
+                        rs.getDate("drive_date").toLocalDate(),
+                        rs.getString("status"),
+                        rs.getInt("rounds_cleared"),
+                        rs.getString("eliminated_round"),
+                        rs.getBoolean("offer_letter_received"),
+                        rs.getString("offer_package"),
+                        rs.getString("remarks")),
+                collegeId, studentId);
+
+        int attended = apps.size();
+        int totalRounds = apps.stream().mapToInt(WardPlacementApplicationItem::roundsCleared).sum();
+        int offers = (int) apps.stream().filter(WardPlacementApplicationItem::offerLetterReceived).count();
+        int eliminated = (int) apps.stream().filter(a -> "ELIMINATED".equals(a.status())).count();
+
+        return new WardPlacementSummaryResponse(attended, totalRounds, offers, eliminated, apps);
+    }
+
+    @Transactional(readOnly = true)
     public List<ParentCircularItem> listCirculars(String category) {
         UUID collegeId = TenantContext.requireCollegeId();
         if (category != null && !category.isBlank()) {
@@ -325,6 +362,8 @@ public class ParentPortalService {
         List<WardContext> rows = jdbcTemplate.query(
                 """
                 SELECT st.id, st.reg_no, st.roll_no, st.full_name, st.section, st.access_status,
+                       st.blood_group, st.schooling_details, st.previous_sem_details, st.extracurricular_activities,
+                       st.date_of_birth, st.gender, st.student_phone, st.student_email, st.address, st.emergency_contact,
                        st.department_id, st.batch_id, st.current_semester_id,
                        d.code AS dept_code, d.name AS dept_name,
                        b.name AS batch_name, sem.semester_number
@@ -334,21 +373,34 @@ public class ParentPortalService {
                 JOIN semesters sem ON sem.id = st.current_semester_id
                 WHERE st.college_id = ? AND st.id = ?
                 """,
-                (rs, rowNum) -> new WardContext(
-                        new WardProfileSummary(
-                                UUID.fromString(rs.getString("id")),
-                                rs.getString("reg_no"),
-                                rs.getString("roll_no"),
-                                rs.getString("full_name"),
-                                rs.getString("dept_code"),
-                                rs.getString("dept_name"),
-                                rs.getString("batch_name"),
-                                rs.getInt("semester_number"),
-                                rs.getString("section"),
-                                rs.getString("access_status")),
-                        UUID.fromString(rs.getString("department_id")),
-                        UUID.fromString(rs.getString("batch_id")),
-                        UUID.fromString(rs.getString("current_semester_id"))),
+                (rs, rowNum) -> {
+                    Date dob = rs.getDate("date_of_birth");
+                    return new WardContext(
+                            new WardProfileSummary(
+                                    UUID.fromString(rs.getString("id")),
+                                    rs.getString("reg_no"),
+                                    rs.getString("roll_no"),
+                                    rs.getString("full_name"),
+                                    rs.getString("dept_code"),
+                                    rs.getString("dept_name"),
+                                    rs.getString("batch_name"),
+                                    rs.getInt("semester_number"),
+                                    rs.getString("section"),
+                                    rs.getString("access_status"),
+                                    rs.getString("blood_group"),
+                                    rs.getString("schooling_details"),
+                                    rs.getString("previous_sem_details"),
+                                    rs.getString("extracurricular_activities"),
+                                    dob != null ? dob.toLocalDate() : null,
+                                    rs.getString("gender"),
+                                    rs.getString("student_phone"),
+                                    rs.getString("student_email"),
+                                    rs.getString("address"),
+                                    rs.getString("emergency_contact")),
+                            UUID.fromString(rs.getString("department_id")),
+                            UUID.fromString(rs.getString("batch_id")),
+                            UUID.fromString(rs.getString("current_semester_id")));
+                },
                 collegeId, studentId);
 
         if (rows.isEmpty()) {

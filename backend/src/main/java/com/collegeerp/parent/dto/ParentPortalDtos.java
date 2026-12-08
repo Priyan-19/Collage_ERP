@@ -21,7 +21,17 @@ public final class ParentPortalDtos {
             String batchName,
             int semesterNumber,
             String section,
-            String accessStatus) {
+            String accessStatus,
+            String bloodGroup,
+            String schoolingDetails,
+            String previousSemDetails,
+            String extracurricularActivities,
+            LocalDate dateOfBirth,
+            String gender,
+            String studentPhone,
+            String studentEmail,
+            String address,
+            String emergencyContact) {
     }
 
     public record TodayPeriodStatus(
@@ -119,5 +129,27 @@ public final class ParentPortalDtos {
             String targetAudience,
             boolean pinned,
             Instant publishedAt) {
+    }
+
+    public record WardPlacementApplicationItem(
+            UUID id,
+            String companyName,
+            String jobRole,
+            BigDecimal packageLpa,
+            LocalDate driveDate,
+            String status,
+            int roundsCleared,
+            String eliminatedRound,
+            boolean offerLetterReceived,
+            String offerPackage,
+            String remarks) {
+    }
+
+    public record WardPlacementSummaryResponse(
+            int companiesAttended,
+            int totalRoundsCleared,
+            int offerLettersCount,
+            int eliminatedCount,
+            List<WardPlacementApplicationItem> applications) {
     }
 }

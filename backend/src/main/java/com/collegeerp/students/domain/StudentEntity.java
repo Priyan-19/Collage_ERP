@@ -10,6 +10,7 @@ import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.UUID;
 
 @Entity
@@ -52,6 +53,36 @@ public class StudentEntity {
 
     @Column(name = "restriction_reason", columnDefinition = "text")
     private String restrictionReason;
+
+    @Column(name = "blood_group", length = 10)
+    private String bloodGroup;
+
+    @Column(name = "schooling_details", columnDefinition = "text")
+    private String schoolingDetails;
+
+    @Column(name = "previous_sem_details", columnDefinition = "text")
+    private String previousSemDetails;
+
+    @Column(name = "extracurricular_activities", columnDefinition = "text")
+    private String extracurricularActivities;
+
+    @Column(name = "date_of_birth")
+    private LocalDate dateOfBirth;
+
+    @Column(name = "gender", length = 20)
+    private String gender;
+
+    @Column(name = "student_phone", length = 20)
+    private String studentPhone;
+
+    @Column(name = "student_email", length = 150)
+    private String studentEmail;
+
+    @Column(name = "address", columnDefinition = "text")
+    private String address;
+
+    @Column(name = "emergency_contact", length = 150)
+    private String emergencyContact;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -120,6 +151,83 @@ public class StudentEntity {
         this.accessStatus = accessStatus != null ? accessStatus.trim().toUpperCase() : "ACTIVE";
         this.restrictionReason = "RESTRICTED".equals(this.accessStatus) ? restrictionReason : null;
         this.updatedAt = Instant.now();
+    }
+
+    public void updateExtendedProfile(
+            String bloodGroup,
+            String schoolingDetails,
+            String previousSemDetails,
+            String extracurricularActivities) {
+        updateExtendedProfile(bloodGroup, schoolingDetails, previousSemDetails, extracurricularActivities,
+                null, null, null, null, null, null);
+    }
+
+    public void updateExtendedProfile(
+            String bloodGroup,
+            String schoolingDetails,
+            String previousSemDetails,
+            String extracurricularActivities,
+            LocalDate dateOfBirth,
+            String gender,
+            String studentPhone,
+            String studentEmail,
+            String address,
+            String emergencyContact) {
+        this.bloodGroup = trimOrNull(bloodGroup);
+        this.schoolingDetails = trimOrNull(schoolingDetails);
+        this.previousSemDetails = trimOrNull(previousSemDetails);
+        this.extracurricularActivities = trimOrNull(extracurricularActivities);
+        this.dateOfBirth = dateOfBirth;
+        this.gender = trimOrNull(gender) != null ? gender.trim().toUpperCase() : null;
+        this.studentPhone = trimOrNull(studentPhone);
+        this.studentEmail = trimOrNull(studentEmail);
+        this.address = trimOrNull(address);
+        this.emergencyContact = trimOrNull(emergencyContact);
+        this.updatedAt = Instant.now();
+    }
+
+    private String trimOrNull(String val) {
+        return (val != null && !val.isBlank()) ? val.trim() : null;
+    }
+
+    public String getBloodGroup() {
+        return bloodGroup;
+    }
+
+    public String getSchoolingDetails() {
+        return schoolingDetails;
+    }
+
+    public String getPreviousSemDetails() {
+        return previousSemDetails;
+    }
+
+    public String getExtracurricularActivities() {
+        return extracurricularActivities;
+    }
+
+    public LocalDate getDateOfBirth() {
+        return dateOfBirth;
+    }
+
+    public String getGender() {
+        return gender;
+    }
+
+    public String getStudentPhone() {
+        return studentPhone;
+    }
+
+    public String getStudentEmail() {
+        return studentEmail;
+    }
+
+    public String getAddress() {
+        return address;
+    }
+
+    public String getEmergencyContact() {
+        return emergencyContact;
     }
 
     public UUID getId() {

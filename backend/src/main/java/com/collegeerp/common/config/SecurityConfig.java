@@ -85,6 +85,8 @@ public class SecurityConfig {
                                                 .hasAnyRole("COLLEGE_ADMIN", "HOD", "FACULTY")
                                                 .requestMatchers(HttpMethod.DELETE, "/api/v1/admin/timetable/**")
                                                 .hasAnyRole("COLLEGE_ADMIN", "HOD", "FACULTY")
+                                                .requestMatchers("/api/v1/admin/placements/**")
+                                                .hasAnyRole("COLLEGE_ADMIN", "HOD", "FACULTY")
                                                 .requestMatchers("/api/v1/admin/**").hasRole("COLLEGE_ADMIN")
                                                 .requestMatchers("/api/v1/coe/**").hasAnyRole("COE", "COLLEGE_ADMIN")
                                                 .requestMatchers("/api/v1/hod/**").hasAnyRole("HOD", "COLLEGE_ADMIN")

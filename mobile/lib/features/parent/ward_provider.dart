@@ -24,7 +24,7 @@ String friendlyApiError(Object err) {
 }
 
 final offlineCacheProvider = Provider(
-  (ref) => OfflineCacheService(ref.read(tokenStoreProvider) == null ? null : null),
+  (ref) => OfflineCacheService(null),
 );
 
 final selectedWardIndexProvider = StateProvider<int>((ref) => 0);
@@ -175,6 +175,11 @@ class ParentRepository {
     );
   }
 
+  Future<Map<String, dynamic>> fetchPlacements(String studentId) async {
+    final res = await _api.dio.get('/api/v1/parent/wards/$studentId/placements');
+    return Map<String, dynamic>.from(res.data['data'] ?? {});
+  }
+
   Future<void> submitGrievance({
     required String studentId,
     required String category,
@@ -259,4 +264,10 @@ final campusDirectoryProvider = FutureProvider.autoDispose<List<Map<String, dyna
 
 final parentGrievancesProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
   return ref.read(parentRepositoryProvider).fetchGrievances();
+});
+
+final wardPlacementsProvider = FutureProvider.autoDispose<Map<String, dynamic>>((ref) async {
+  final id = ref.watch(activeWardIdProvider);
+  if (id == null) return {};
+  return ref.read(parentRepositoryProvider).fetchPlacements(id);
 });

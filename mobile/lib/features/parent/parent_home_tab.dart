@@ -290,10 +290,188 @@ class ParentHomeTab extends ConsumerWidget {
                     ),
                   );
                 }),
+
+              const SizedBox(height: 20),
+
+              const Text(
+                'STUDENT PROFILE & DETAILS',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.8,
+                  color: Color(0xFF57534E),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  border: Border.all(color: const Color(0xFFE7E5E4)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _ProfileDetailRow(
+                            label: 'Register No',
+                            value: _val(profile['regNo']),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _ProfileDetailRow(
+                            label: 'Roll No',
+                            value: _val(profile['rollNo']),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const Divider(height: 16, color: Color(0xFFF5F5F4)),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _ProfileDetailRow(
+                            label: 'Department',
+                            value: _val(profile['departmentName'] ?? profile['departmentCode']),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _ProfileDetailRow(
+                            label: 'Batch & Section',
+                            value: '${_val(profile['batchName'])} • Sem ${profile['semesterNumber'] ?? '-'} (${_val(profile['section'])})',
+                          ),
+                        ),
+                      ],
+                    ),
+                    const Divider(height: 16, color: Color(0xFFF5F5F4)),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _ProfileDetailRow(
+                            label: 'Date of Birth',
+                            value: _val(profile['dateOfBirth']),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _ProfileDetailRow(
+                            label: 'Gender',
+                            value: _val(profile['gender']),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const Divider(height: 16, color: Color(0xFFF5F5F4)),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _ProfileDetailRow(
+                            label: 'Blood Group',
+                            value: _val(profile['bloodGroup']),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _ProfileDetailRow(
+                            label: 'Portal Status',
+                            value: _val(profile['accessStatus']),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const Divider(height: 16, color: Color(0xFFF5F5F4)),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _ProfileDetailRow(
+                            label: 'Student Mobile',
+                            value: _val(profile['studentPhone']),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _ProfileDetailRow(
+                            label: 'Student Email',
+                            value: _val(profile['studentEmail']),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const Divider(height: 16, color: Color(0xFFF5F5F4)),
+                    _ProfileDetailRow(
+                      label: 'Emergency Contact',
+                      value: _val(profile['emergencyContact']),
+                    ),
+                    const Divider(height: 16, color: Color(0xFFF5F5F4)),
+                    _ProfileDetailRow(
+                      label: 'Residential Address',
+                      value: _val(profile['address']),
+                    ),
+                    const Divider(height: 16, color: Color(0xFFF5F5F4)),
+                    _ProfileDetailRow(
+                      label: 'Schooling',
+                      value: _val(profile['schoolingDetails']),
+                    ),
+                    const Divider(height: 16, color: Color(0xFFF5F5F4)),
+                    _ProfileDetailRow(
+                      label: 'Previous Semesters & Marks',
+                      value: _val(profile['previousSemDetails']),
+                    ),
+                    const Divider(height: 16, color: Color(0xFFF5F5F4)),
+                    _ProfileDetailRow(
+                      label: 'Extracurricular Activities',
+                      value: _val(profile['extracurricularActivities']),
+                    ),
+                  ],
+                ),
+              ),
             ],
           );
         },
       ),
+    );
+  }
+
+  static String _val(dynamic raw) {
+    final s = (raw?.toString() ?? '').trim();
+    return s.isEmpty ? 'Not updated' : s;
+  }
+}
+
+class _ProfileDetailRow extends StatelessWidget {
+  final String label;
+  final String value;
+
+  const _ProfileDetailRow({required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label.toUpperCase(),
+          style: const TextStyle(
+            fontSize: 10,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.6,
+            color: Color(0xFF78716C),
+          ),
+        ),
+        const SizedBox(height: 3),
+        Text(
+          value,
+          style: const TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w500,
+            color: Color(0xFF1C1917),
+          ),
+        ),
+      ],
     );
   }
 }
