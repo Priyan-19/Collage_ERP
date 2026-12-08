@@ -132,12 +132,14 @@ export default function PortalLayout({
                             className="w-9 h-9 object-contain bg-white p-0.5 shrink-0"
                         />
                     ) : (
-                        <div className="w-9 h-9 bg-teal-500/20 border border-teal-400/30 flex items-center justify-center shrink-0">
-                            <GraduationCap className="w-5 h-5 text-teal-300" />
-                        </div>
+                        <img
+                            src="/logo.png"
+                            alt="EduLedger"
+                            className="w-9 h-9 object-cover shrink-0"
+                        />
                     )}
                     <div className="min-w-0">
-                        <p className="text-sm font-bold tracking-tight text-white truncate">College ERP</p>
+                        <p className="text-sm font-bold tracking-tight text-white truncate">EduLedger</p>
                         <p className="text-[11px] text-teal-200/70 truncate">
                             {isSuperAdmin ? "Platform Console" : collegeName || "College Portal"}
                         </p>

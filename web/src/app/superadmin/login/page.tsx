@@ -80,8 +80,13 @@ export default function SuperAdminLoginPage() {
             <main className="relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-10 py-6 sm:py-10 my-auto grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-14 items-center">
                 {/* Left Column: Heading + Line-Art Illustration */}
                 <div className="lg:col-span-6 flex flex-col items-center text-center">
+                    <img
+                        src="/logo.png"
+                        alt="EduLedger Platform"
+                        className="w-12 h-12 object-cover mb-3"
+                    />
                     <h1 className="text-xl sm:text-2xl font-extrabold tracking-wide uppercase text-stone-900 mb-2 sm:mb-3">
-                        College ERP Platform
+                        EduLedger Platform
                     </h1>
                     <p className="text-xs sm:text-sm text-stone-500 max-w-md leading-relaxed mb-5 sm:mb-8">
                         Platform-level administration for onboarding institutions, managing tenant environments, and monitoring system status.

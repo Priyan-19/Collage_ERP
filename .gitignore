@@ -19,7 +19,9 @@ desktop.ini
 *.swp
 *.iml
 .idea/
+**/.idea/
 .vscode/
+**/.vscode/
 
 # Java / Maven (backend)
 backend/target/

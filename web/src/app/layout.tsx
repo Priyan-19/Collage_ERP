@@ -10,8 +10,11 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-    title: "College ERP",
+    title: "EduLedger",
     description: "Multi-Tenant College ERP & Academic Operations Portal",
+    icons: {
+        icon: "/logo.png",
+    },
 };
 
 export const viewport: Viewport = {

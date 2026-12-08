@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { GraduationCap, ArrowRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 
 const PILLARS = [
     {
@@ -25,11 +25,13 @@ export default function HomePage() {
             {/* Minimal Header */}
             <header className="w-full flex justify-between items-center px-4 sm:px-8 py-4 bg-white border-b border-stone-200">
                 <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 bg-gradient-to-r from-[#0b2b26] to-teal-700 flex items-center justify-center text-white shrink-0">
-                        <GraduationCap className="w-5 h-5" />
-                    </div>
+                    <img
+                        src="/logo.png"
+                        alt="EduLedger"
+                        className="w-9 h-9 object-cover shrink-0"
+                    />
                     <span className="font-bold text-base tracking-tight text-stone-900">
-                        College ERP
+                        EduLedger
                     </span>
                 </div>
 
@@ -47,7 +49,7 @@ export default function HomePage() {
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end pb-8 sm:pb-10 border-b border-stone-200">
                     <div className="lg:col-span-8">
                         <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-stone-900 leading-tight">
-                            Institutional <span className="text-teal-700">College ERP</span>
+                            Institutional <span className="text-teal-700">EduLedger</span>
                         </h1>
                         <p className="mt-3 text-sm sm:text-base text-stone-600 max-w-prose leading-relaxed">
                             Unified academic administration, faculty governance, student attendance, and fee management.
@@ -91,7 +93,7 @@ export default function HomePage() {
 
             {/* Minimal Footer */}
             <footer className="w-full px-4 sm:px-8 py-4 text-xs text-stone-500 bg-white border-t border-stone-200">
-                College ERP
+                EduLedger
             </footer>
         </div>
     );

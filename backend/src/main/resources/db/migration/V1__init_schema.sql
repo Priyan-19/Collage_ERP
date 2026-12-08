@@ -1,3 +1,6 @@
+-- ============================================================
+-- Source: V1__init_schema.sql
+-- ============================================================
 ﻿-- V1: Core Multi-Tenant Root, Academic Hierarchy, and Identity Tables
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
@@ -589,4 +592,389 @@ DROP POLICY IF EXISTS tenant_isolation_policy ON course_assignments;
 CREATE POLICY tenant_isolation_policy ON course_assignments
     USING (college_id = NULLIF(current_setting('app.current_college_id', true), '')::uuid)
     WITH CHECK (college_id = NULLIF(current_setting('app.current_college_id', true), '')::uuid);
-    
+
+-- ============================================================
+-- Source: V2__attendance_engine.sql
+-- ============================================================
+-- V2: Period Attendance Sessions & Student Attendance Records
+
+CREATE TABLE IF NOT EXISTS attendance_sessions (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    college_id      UUID        NOT NULL REFERENCES colleges(id) ON DELETE CASCADE,
+    department_id   UUID        NOT NULL REFERENCES departments(id) ON DELETE CASCADE,
+    batch_id        UUID        NOT NULL REFERENCES batches(id) ON DELETE CASCADE,
+    semester_id     UUID        NOT NULL REFERENCES semesters(id) ON DELETE CASCADE,
+    section         VARCHAR(10) NOT NULL DEFAULT 'A',
+    course_id       UUID        NOT NULL REFERENCES courses(id) ON DELETE RESTRICT,
+    faculty_user_id UUID        REFERENCES users(id) ON DELETE SET NULL,
+    session_date    DATE        NOT NULL,
+    period_number   INT         NOT NULL CHECK (period_number BETWEEN 1 AND 8),
+    topic_covered   VARCHAR(250),
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (college_id, department_id, batch_id, semester_id, section, course_id, session_date, period_number)
+);
+
+CREATE INDEX IF NOT EXISTS idx_att_sessions_lookup
+    ON attendance_sessions (college_id, semester_id, course_id, session_date);
+
+CREATE TABLE IF NOT EXISTS attendance_records (
+    id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    college_id  UUID        NOT NULL REFERENCES colleges(id) ON DELETE CASCADE,
+    session_id  UUID        NOT NULL REFERENCES attendance_sessions(id) ON DELETE CASCADE,
+    student_id  UUID        NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+    status      VARCHAR(10) NOT NULL CHECK (status IN ('PRESENT', 'ABSENT', 'OD', 'LEAVE')),
+    remarks     VARCHAR(250),
+    marked_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (college_id, session_id, student_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_att_records_student
+    ON attendance_records (college_id, student_id, status);
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON attendance_sessions, attendance_records TO erp_app;
+
+ALTER TABLE attendance_sessions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE attendance_records ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS tenant_isolation_policy ON attendance_sessions;
+CREATE POLICY tenant_isolation_policy ON attendance_sessions
+    USING (college_id = NULLIF(current_setting('app.current_college_id', true), '')::uuid)
+    WITH CHECK (college_id = NULLIF(current_setting('app.current_college_id', true), '')::uuid);
+
+DROP POLICY IF EXISTS tenant_isolation_policy ON attendance_records;
+CREATE POLICY tenant_isolation_policy ON attendance_records
+    USING (college_id = NULLIF(current_setting('app.current_college_id', true), '')::uuid)
+    WITH CHECK (college_id = NULLIF(current_setting('app.current_college_id', true), '')::uuid);
+
+-- ============================================================
+-- Source: V3__leave_od_requests.sql
+-- ============================================================
+-- V3: Parent Leave & On-Duty (OD) Requests with Mentor -> HOD Approval Chain
+
+CREATE TABLE IF NOT EXISTS leave_od_requests (
+    id                      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    college_id              UUID        NOT NULL REFERENCES colleges(id) ON DELETE CASCADE,
+    student_id              UUID        NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+    requested_by_user_id    UUID        REFERENCES users(id) ON DELETE SET NULL,
+    request_type            VARCHAR(20) NOT NULL CHECK (request_type IN ('MEDICAL_LEAVE', 'PERSONAL_LEAVE', 'ON_DUTY')),
+    from_date               DATE        NOT NULL,
+    to_date                 DATE        NOT NULL,
+    reason                  TEXT        NOT NULL,
+    proof_key               TEXT,
+    approval_stage          VARCHAR(20) NOT NULL DEFAULT 'PENDING_MENTOR'
+                            CHECK (approval_stage IN ('PENDING_MENTOR', 'PENDING_HOD', 'APPROVED', 'REJECTED')),
+    mentor_reviewed_by      UUID        REFERENCES users(id) ON DELETE SET NULL,
+    mentor_reviewed_at      TIMESTAMPTZ,
+    mentor_remarks          TEXT,
+    hod_reviewed_by         UUID        REFERENCES users(id) ON DELETE SET NULL,
+    hod_reviewed_at         TIMESTAMPTZ,
+    hod_remarks             TEXT,
+    created_at              TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at              TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CHECK (to_date >= from_date)
+);
+
+CREATE INDEX IF NOT EXISTS idx_leave_od_college_stage
+    ON leave_od_requests (college_id, approval_stage, created_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_leave_od_student
+    ON leave_od_requests (college_id, student_id, from_date, to_date);
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON leave_od_requests TO erp_app;
+
+ALTER TABLE leave_od_requests ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS tenant_isolation_policy ON leave_od_requests;
+CREATE POLICY tenant_isolation_policy ON leave_od_requests
+    USING (college_id = NULLIF(current_setting('app.current_college_id', true), '')::uuid)
+    WITH CHECK (college_id = NULLIF(current_setting('app.current_college_id', true), '')::uuid);
+
+-- ============================================================
+-- Source: V4__fees_and_scholarships.sql
+-- ============================================================
+-- V4: Fee Structures, Scholarships/Concessions & Student Fee Invoices
+
+CREATE TABLE IF NOT EXISTS fee_structures (
+    id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    college_id  UUID           NOT NULL REFERENCES colleges(id) ON DELETE CASCADE,
+    program_id  UUID           NOT NULL REFERENCES programs(id) ON DELETE CASCADE,
+    batch_id    UUID           NOT NULL REFERENCES batches(id) ON DELETE CASCADE,
+    semester_id UUID           NOT NULL REFERENCES semesters(id) ON DELETE CASCADE,
+    fee_head    VARCHAR(30)    NOT NULL CHECK (fee_head IN ('TUITION', 'HOSTEL_MESS', 'EXAM_ARREAR', 'LAB_LIBRARY', 'OTHER')),
+    title       VARCHAR(150)   NOT NULL,
+    amount      DECIMAL(12, 2) NOT NULL CHECK (amount >= 0),
+    due_date    DATE           NOT NULL,
+    created_at  TIMESTAMPTZ    NOT NULL DEFAULT NOW(),
+    UNIQUE (college_id, program_id, batch_id, semester_id, fee_head, title)
+);
+
+CREATE TABLE IF NOT EXISTS scholarships (
+    id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    college_id       UUID           NOT NULL REFERENCES colleges(id) ON DELETE CASCADE,
+    student_id       UUID           NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+    semester_id      UUID           NOT NULL REFERENCES semesters(id) ON DELETE CASCADE,
+    scholarship_type VARCHAR(30)    NOT NULL CHECK (scholarship_type IN ('FIRST_GRADUATE', 'MERIT', 'SC_ST', 'SPORTS', 'MANAGEMENT')),
+    title            VARCHAR(150)   NOT NULL,
+    discount_type    VARCHAR(20)    NOT NULL CHECK (discount_type IN ('FIXED', 'PERCENTAGE')),
+    discount_value   DECIMAL(12, 2) NOT NULL CHECK (discount_value >= 0),
+    created_at       TIMESTAMPTZ    NOT NULL DEFAULT NOW(),
+    UNIQUE (college_id, student_id, semester_id, scholarship_type)
+);
+
+CREATE TABLE IF NOT EXISTS student_fee_invoices (
+    id                   UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    college_id           UUID           NOT NULL REFERENCES colleges(id) ON DELETE CASCADE,
+    invoice_number       VARCHAR(50)    NOT NULL,
+    student_id           UUID           NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+    semester_id          UUID           NOT NULL REFERENCES semesters(id) ON DELETE CASCADE,
+    gross_amount         DECIMAL(12, 2) NOT NULL CHECK (gross_amount >= 0),
+    scholarship_discount DECIMAL(12, 2) NOT NULL DEFAULT 0.00 CHECK (scholarship_discount >= 0),
+    net_amount           DECIMAL(12, 2) NOT NULL CHECK (net_amount >= 0),
+    paid_amount          DECIMAL(12, 2) NOT NULL DEFAULT 0.00 CHECK (paid_amount >= 0),
+    status               VARCHAR(20)    NOT NULL DEFAULT 'UNPAID' CHECK (status IN ('UNPAID', 'PARTIAL', 'PAID', 'OVERDUE')),
+    due_date             DATE           NOT NULL,
+    line_items_json      TEXT,
+    created_at           TIMESTAMPTZ    NOT NULL DEFAULT NOW(),
+    updated_at           TIMESTAMPTZ    NOT NULL DEFAULT NOW(),
+    UNIQUE (college_id, student_id, semester_id),
+    UNIQUE (college_id, invoice_number)
+);
+
+CREATE INDEX IF NOT EXISTS idx_fee_invoices_student_sem
+    ON student_fee_invoices (college_id, semester_id, status);
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON fee_structures, scholarships, student_fee_invoices TO erp_app;
+
+ALTER TABLE fee_structures ENABLE ROW LEVEL SECURITY;
+ALTER TABLE scholarships ENABLE ROW LEVEL SECURITY;
+ALTER TABLE student_fee_invoices ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS tenant_isolation_policy ON fee_structures;
+CREATE POLICY tenant_isolation_policy ON fee_structures
+    USING (college_id = NULLIF(current_setting('app.current_college_id', true), '')::uuid)
+    WITH CHECK (college_id = NULLIF(current_setting('app.current_college_id', true), '')::uuid);
+
+DROP POLICY IF EXISTS tenant_isolation_policy ON scholarships;
+CREATE POLICY tenant_isolation_policy ON scholarships
+    USING (college_id = NULLIF(current_setting('app.current_college_id', true), '')::uuid)
+    WITH CHECK (college_id = NULLIF(current_setting('app.current_college_id', true), '')::uuid);
+
+DROP POLICY IF EXISTS tenant_isolation_policy ON student_fee_invoices;
+CREATE POLICY tenant_isolation_policy ON student_fee_invoices
+    USING (college_id = NULLIF(current_setting('app.current_college_id', true), '')::uuid)
+    WITH CHECK (college_id = NULLIF(current_setting('app.current_college_id', true), '')::uuid);
+
+-- ============================================================
+-- Source: V5__super_admin_tenant_stats.sql
+-- ============================================================
+-- V5: SECURITY DEFINER aggregate stats function for SUPER_ADMIN (zero PII)
+
+CREATE OR REPLACE FUNCTION get_college_stats(p_college_id UUID)
+RETURNS TABLE (
+    college_admins          BIGINT,
+    hods                    BIGINT,
+    faculty                 BIGINT,
+    coe                     BIGINT,
+    accounts                BIGINT,
+    parents                 BIGINT,
+    total_students          BIGINT,
+    active_students         BIGINT,
+    restricted_students     BIGINT,
+    programs_count          BIGINT,
+    departments_count       BIGINT,
+    batches_count           BIGINT,
+    courses_count           BIGINT,
+    total_billed_amount     DECIMAL(14, 2),
+    total_collected_amount  DECIMAL(14, 2)
+)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+    PERFORM set_config('app.current_college_id', p_college_id::text, true);
+    RETURN QUERY
+    SELECT
+        (SELECT COUNT(*) FROM users WHERE college_id = p_college_id AND role = 'COLLEGE_ADMIN'),
+        (SELECT COUNT(*) FROM users WHERE college_id = p_college_id AND role = 'HOD'),
+        (SELECT COUNT(*) FROM users WHERE college_id = p_college_id AND role = 'FACULTY'),
+        (SELECT COUNT(*) FROM users WHERE college_id = p_college_id AND role = 'COE'),
+        (SELECT COUNT(*) FROM users WHERE college_id = p_college_id AND role = 'ACCOUNTS'),
+        (SELECT COUNT(*) FROM users WHERE college_id = p_college_id AND role = 'PARENT'),
+        (SELECT COUNT(*) FROM students WHERE college_id = p_college_id),
+        (SELECT COUNT(*) FROM students WHERE college_id = p_college_id AND access_status = 'ACTIVE'),
+        (SELECT COUNT(*) FROM students WHERE college_id = p_college_id AND access_status = 'RESTRICTED'),
+        (SELECT COUNT(*) FROM programs WHERE college_id = p_college_id),
+        (SELECT COUNT(*) FROM departments WHERE college_id = p_college_id),
+        (SELECT COUNT(*) FROM batches WHERE college_id = p_college_id),
+        (SELECT COUNT(*) FROM courses WHERE college_id = p_college_id),
+        (SELECT COALESCE(SUM(net_amount), 0.00) FROM student_fee_invoices WHERE college_id = p_college_id),
+        (SELECT COALESCE(SUM(paid_amount), 0.00) FROM student_fee_invoices WHERE college_id = p_college_id);
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION get_college_stats(UUID) TO erp_app;
+
+-- ============================================================
+-- Source: V6__exams_and_cgpa.sql
+-- ============================================================
+-- V6: Exam Sessions, Marks, Credit-Weighted GPA/CGPA & CoE Publish Gate
+
+CREATE TABLE IF NOT EXISTS exam_sessions (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    college_id      UUID         NOT NULL REFERENCES colleges(id) ON DELETE CASCADE,
+    semester_id     UUID         NOT NULL REFERENCES semesters(id) ON DELETE CASCADE,
+    course_id       UUID         NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
+    exam_type       VARCHAR(20)  NOT NULL CHECK (exam_type IN ('CIA_1', 'CIA_2', 'MODEL', 'LAB', 'END_SEM')),
+    title           VARCHAR(150) NOT NULL,
+    max_marks       DECIMAL(6,2) NOT NULL CHECK (max_marks > 0),
+    pass_marks      DECIMAL(6,2) NOT NULL CHECK (pass_marks >= 0),
+    status          VARCHAR(20)  NOT NULL DEFAULT 'DRAFT' CHECK (status IN ('DRAFT', 'VERIFIED', 'PUBLISHED')),
+    published_by    UUID         REFERENCES users(id),
+    published_at    TIMESTAMPTZ,
+    created_at      TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+    UNIQUE (college_id, semester_id, course_id, exam_type)
+);
+
+CREATE TABLE IF NOT EXISTS exam_marks (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    college_id      UUID         NOT NULL REFERENCES colleges(id) ON DELETE CASCADE,
+    exam_session_id UUID         NOT NULL REFERENCES exam_sessions(id) ON DELETE CASCADE,
+    student_id      UUID         NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+    marks_obtained  DECIMAL(6,2) NOT NULL CHECK (marks_obtained >= 0),
+    is_absent       BOOLEAN      NOT NULL DEFAULT FALSE,
+    grade_letter    VARCHAR(5),
+    grade_point     DECIMAL(4,2),
+    is_arrear       BOOLEAN      NOT NULL DEFAULT FALSE,
+    remarks         VARCHAR(255),
+    updated_at      TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+    UNIQUE (college_id, exam_session_id, student_id)
+);
+
+CREATE TABLE IF NOT EXISTS student_cgpa_summary (
+    id                 UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    college_id         UUID         NOT NULL REFERENCES colleges(id) ON DELETE CASCADE,
+    student_id         UUID         NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+    semester_id        UUID         NOT NULL REFERENCES semesters(id) ON DELETE CASCADE,
+    total_credits      DECIMAL(6,1) NOT NULL DEFAULT 0.0,
+    earned_credits     DECIMAL(6,1) NOT NULL DEFAULT 0.0,
+    sgpa               DECIMAL(4,2) NOT NULL DEFAULT 0.00,
+    cgpa               DECIMAL(4,2) NOT NULL DEFAULT 0.00,
+    active_arrears     INT          NOT NULL DEFAULT 0,
+    calculated_at      TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+    UNIQUE (college_id, student_id, semester_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_exam_marks_student ON exam_marks (college_id, student_id);
+CREATE INDEX IF NOT EXISTS idx_cgpa_student ON student_cgpa_summary (college_id, student_id);
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON exam_sessions, exam_marks, student_cgpa_summary TO erp_app;
+
+ALTER TABLE exam_sessions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE exam_marks ENABLE ROW LEVEL SECURITY;
+ALTER TABLE student_cgpa_summary ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS tenant_isolation_policy ON exam_sessions;
+CREATE POLICY tenant_isolation_policy ON exam_sessions
+    USING (college_id = NULLIF(current_setting('app.current_college_id', true), '')::uuid)
+    WITH CHECK (college_id = NULLIF(current_setting('app.current_college_id', true), '')::uuid);
+
+DROP POLICY IF EXISTS tenant_isolation_policy ON exam_marks;
+CREATE POLICY tenant_isolation_policy ON exam_marks
+    USING (college_id = NULLIF(current_setting('app.current_college_id', true), '')::uuid)
+    WITH CHECK (college_id = NULLIF(current_setting('app.current_college_id', true), '')::uuid);
+
+DROP POLICY IF EXISTS tenant_isolation_policy ON student_cgpa_summary;
+CREATE POLICY tenant_isolation_policy ON student_cgpa_summary
+    USING (college_id = NULLIF(current_setting('app.current_college_id', true), '')::uuid)
+    WITH CHECK (college_id = NULLIF(current_setting('app.current_college_id', true), '')::uuid);
+
+-- ============================================================
+-- Source: V7__notifications.sql
+-- ============================================================
+-- V7: Async Notification Logs (FCM / Dev Log Dispatcher)
+
+CREATE TABLE IF NOT EXISTS notification_logs (
+    id                UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    college_id        UUID         NOT NULL REFERENCES colleges(id) ON DELETE CASCADE,
+    recipient_user_id UUID         REFERENCES users(id) ON DELETE SET NULL,
+    student_id        UUID         REFERENCES students(id) ON DELETE CASCADE,
+    channel           VARCHAR(20)  NOT NULL DEFAULT 'FCM' CHECK (channel IN ('FCM', 'DEV_LOG')),
+    event_type        VARCHAR(40)  NOT NULL,
+    title             VARCHAR(150) NOT NULL,
+    body              TEXT         NOT NULL,
+    status            VARCHAR(20)  NOT NULL DEFAULT 'SENT' CHECK (status IN ('SENT', 'FAILED', 'MOCKED')),
+    created_at        TIMESTAMPTZ  NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_notifications_college_created
+    ON notification_logs (college_id, created_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_notifications_recipient
+    ON notification_logs (college_id, recipient_user_id, created_at DESC);
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON notification_logs TO erp_app;
+
+ALTER TABLE notification_logs ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS tenant_isolation_policy ON notification_logs;
+CREATE POLICY tenant_isolation_policy ON notification_logs
+    USING (college_id = NULLIF(current_setting('app.current_college_id', true), '')::uuid)
+    WITH CHECK (college_id = NULLIF(current_setting('app.current_college_id', true), '')::uuid);
+
+-- ============================================================
+-- Source: V8__library_and_grievances.sql
+-- ============================================================
+-- V8: Library Loans & Parent Grievance Desk
+
+CREATE TABLE IF NOT EXISTS library_loans (
+    id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    college_id  UUID           NOT NULL REFERENCES colleges(id) ON DELETE CASCADE,
+    student_id  UUID           NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+    book_title  VARCHAR(200)   NOT NULL,
+    book_isbn   VARCHAR(40),
+    issued_date DATE           NOT NULL DEFAULT CURRENT_DATE,
+    due_date    DATE           NOT NULL,
+    returned_at TIMESTAMPTZ,
+    fine_amount DECIMAL(10, 2) NOT NULL DEFAULT 0.00 CHECK (fine_amount >= 0),
+    status      VARCHAR(20)    NOT NULL DEFAULT 'ISSUED' CHECK (status IN ('ISSUED', 'RETURNED', 'OVERDUE')),
+    created_at  TIMESTAMPTZ    NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS grievance_tickets (
+    id                 UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    college_id         UUID         NOT NULL REFERENCES colleges(id) ON DELETE CASCADE,
+    student_id         UUID         REFERENCES students(id) ON DELETE CASCADE,
+    raised_by_user_id  UUID         NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    category           VARCHAR(30)  NOT NULL CHECK (category IN ('ACADEMIC', 'ATTENDANCE', 'FEES', 'TRANSPORT', 'HOSTEL', 'OTHER')),
+    subject            VARCHAR(150) NOT NULL,
+    description        TEXT         NOT NULL,
+    status             VARCHAR(20)  NOT NULL DEFAULT 'OPEN' CHECK (status IN ('OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED')),
+    assigned_to_user_id UUID        REFERENCES users(id) ON DELETE SET NULL,
+    resolution_notes   TEXT,
+    resolved_at        TIMESTAMPTZ,
+    created_at         TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+    updated_at         TIMESTAMPTZ  NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_library_loans_student
+    ON library_loans (college_id, student_id, status);
+
+CREATE INDEX IF NOT EXISTS idx_grievance_tickets_college
+    ON grievance_tickets (college_id, status, created_at DESC);
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON library_loans, grievance_tickets TO erp_app;
+
+ALTER TABLE library_loans ENABLE ROW LEVEL SECURITY;
+ALTER TABLE grievance_tickets ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS tenant_isolation_policy ON library_loans;
+CREATE POLICY tenant_isolation_policy ON library_loans
+    USING (college_id = NULLIF(current_setting('app.current_college_id', true), '')::uuid)
+    WITH CHECK (college_id = NULLIF(current_setting('app.current_college_id', true), '')::uuid);
+
+DROP POLICY IF EXISTS tenant_isolation_policy ON grievance_tickets;
+CREATE POLICY tenant_isolation_policy ON grievance_tickets
+    USING (college_id = NULLIF(current_setting('app.current_college_id', true), '')::uuid)
+    WITH CHECK (college_id = NULLIF(current_setting('app.current_college_id', true), '')::uuid);
